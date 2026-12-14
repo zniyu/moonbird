@@ -52,14 +52,25 @@
   @keyframes bob{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-6px) rotate(-3deg)}60%{transform:translateY(1px) rotate(1deg)}}
   @keyframes flow{from{transform:translateX(0)}to{transform:translateX(-40px)}}
   @keyframes dot{0%,60%,100%{opacity:.2}30%{opacity:1}}
-  /* 同步中小膠囊 */
-  #sync{position:fixed;z-index:25;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-40px);opacity:0;
-        display:flex;align-items:center;gap:8px;padding:6px 14px 6px 10px;border-radius:500px;background:var(--card);color:var(--olive);
-        font-size:12px;letter-spacing:1.2px;box-shadow:0 2px 10px rgba(87,44,52,.08);transition:transform .35s cubic-bezier(.34,1.36,.5,1),opacity .25s;pointer-events:none}
-  #sync.show{transform:translate(-50%,0);opacity:1}
-  #sync .sw{width:28px;height:10px;overflow:hidden}
-  #sync .sw svg{width:68px;height:10px;animation:flow 1.2s linear infinite}
-  @media (prefers-reduced-motion: reduce){ .loader .lb,.loader .lw svg,#sync .sw svg,.loader p i{animation:none} }
+  /* 載入中：整頁淡淡變暗，白色小鳥在中間原地旋轉 */
+  .mask{position:fixed;inset:0;z-index:35;background:rgba(80,64,97,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+        color:#fff;font-weight:500;font-size:16px;letter-spacing:1.6px;animation:fadeIn .25s ease}
+  .mask .spin{width:56px;height:56px;display:flex;align-items:center;justify-content:center;animation:spin 1.6s cubic-bezier(.45,.05,.55,.95) infinite}
+  .mask .spin svg{width:56px;height:56px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  /* 底部提示膠囊：同步中／已儲存／錯誤 */
+  .note{position:fixed;z-index:40;left:50%;bottom:calc(132px + env(safe-area-inset-bottom));transform:translate(-50%,12px);opacity:0;
+        display:flex;align-items:center;gap:6px;padding:6px 14px;border-radius:8px;font-size:12px;letter-spacing:1.2px;white-space:nowrap;
+        transition:transform .3s cubic-bezier(.34,1.36,.5,1),opacity .2s;pointer-events:none;max-width:90%}
+  .note.show{transform:translate(-50%,0);opacity:1}
+  .note i{display:block;width:14px;height:14px;flex:none}
+  .note i svg{width:100%;height:100%}
+  #sync{background:var(--card);color:var(--olive)}
+  #sync i{animation:hop .9s ease-in-out infinite}
+  @keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-3px)}}
+  #toast.ok{background:var(--olive);color:var(--card)}
+  #toast.err{background:var(--wine);color:#fff}
+  @media (prefers-reduced-motion: reduce){ .loader .lb,.loader .lw svg,.loader p i,.mask .spin,#sync i{animation:none} }
 
   /* ---------- 今日狀態 ---------- */
   .today{display:flex;flex-direction:column;align-items:center;gap:16px}
@@ -189,7 +200,7 @@
        font-size:12px;letter-spacing:1.2px;line-height:1.25}
   .tab i{display:block;width:20px;height:20px}
   .tab span{display:block;width:14px;text-align:center;word-break:break-all}
-  .tab.on{background:var(--wine);color:#fff}
+  .tab.on{background:var(--wine) !important;color:#fff}
   .body{width:100%;font-size:14px;letter-spacing:1.4px;line-height:1.5;color:var(--text)}
   .body p{margin:0}
   .body strong{font-weight:700}
@@ -220,14 +231,11 @@
   .fade{position:fixed;z-index:15;left:0;right:0;bottom:0;height:calc(170px + env(safe-area-inset-bottom));pointer-events:none;
         background:linear-gradient(to bottom, rgba(221,219,181,0) 0%, rgba(221,219,181,.85) 45%, #DDDBB5 70%)}
   @media (prefers-reduced-motion: reduce){ nav .pill{transition:none} nav button.on i,#app.enter{animation:none} }
-  #toast{position:fixed;z-index:40;left:50%;bottom:130px;transform:translateX(-50%);background:rgba(87,44,52,.92);color:#fff;
-         padding:9px 16px;border-radius:12px;font-size:13px;letter-spacing:1.2px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%}
-  #toast.show{opacity:1}
 </style>
 </head>
 <body>
 <main id="app"></main>
-<div id="sync"></div>
+<div id="sync" class="note"></div>
 <div id="layer"></div>
 <div class="fade"></div>
 <nav>
@@ -236,7 +244,7 @@
   <button data-tab="calendar"></button>
   <button data-tab="insight"></button>
 </nav>
-<div id="toast"></div>
+<div id="toast" class="note"></div>
 
 <script>
 /* ---------- 圖示（取自 Figma 設計稿，顏色改為 currentColor） ---------- */
@@ -290,7 +298,20 @@ function slash(s){ return s.replace(/-/g,'/'); }
 function diffDays(a, b){ return Math.round((parse(b) - parse(a)) / 86400000); }
 function addDays(s, n){ var d = parse(s); d.setDate(d.getDate()+n); return key(d); }
 function phase(id){ for (var i=0;i<D.phases.length;i++) if (D.phases[i].id===id) return D.phases[i]; return {id:id,name:id,keywords:''}; }
-function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');}, 2200); }
+var toastTimer = null;
+var TOAST_IC = {
+  ok:  '<svg viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.5"/><path d="M5.5 8.2l1.7 1.7 3.3-3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  err: '<svg viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
+};
+function toast(msg, type){
+  type = type || 'err';
+  var t = $('toast');
+  $('sync').classList.remove('show');
+  t.className = 'note ' + type;
+  t.innerHTML = (TOAST_IC[type] ? '<i>'+TOAST_IC[type]+'</i>' : '') + esc(msg);
+  void t.offsetWidth; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2400);
+}
 function greeting(){ var h = new Date().getHours(); return h < 5 ? 'good evening.' : h < 12 ? 'good morning.' : h < 18 ? 'good afternoon.' : 'good evening.'; }
 function lastPeriod(){ return D.periods[D.periods.length-1]; }
 function isOngoing(){ var l = lastPeriod(); return !!(l && !l.end && diffDays(l.start, D.today) >= 0 && diffDays(l.start, D.today) < 15); }
@@ -312,29 +333,33 @@ function waveSvg(w, h, amp, period){
   while (x < w) { d += ' q '+(period/4)+' '+(-amp)+' '+(period/2)+' 0 t '+(period/2)+' 0'; x += period; }
   return '<svg viewBox="0 0 '+w+' '+h+'" fill="none"><path d="'+d+'" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 }
-function loaderHtml(msg){
-  return '<div class="loader"><div class="lb">'+ICON.birdSit+'</div><div class="lw">'+waveSvg(240, 14, 5, 40)+'</div>'+
-         '<p>'+esc(msg || '讀取中')+'<i>.</i><i>.</i><i>.</i></p></div>';
+function showMask(msg){
+  hideMask();
+  var m = document.createElement('div'); m.className = 'mask'; m.id = 'mask';
+  m.innerHTML = '<div class="spin">'+ICON.birdStand.replace(/#572C34/g, '#fff').replace('viewBox="0 0 111 102"', 'viewBox="22 18 65 66"')+'</div><div>'+esc(msg || '載入中')+'</div>';
+  document.body.appendChild(m);
 }
+function hideMask(){ var m = $('mask'); if (m) m.parentNode.removeChild(m); }
 var syncN = 0;
 function syncing(on){
   syncN = Math.max(0, syncN + (on ? 1 : -1));
   var el = $('sync');
-  if (!el.innerHTML) el.innerHTML = '<div class="sw">'+waveSvg(68, 10, 3, 20)+'</div>同步中';
+  if (!el.innerHTML) el.innerHTML = '資料同步中<i>'+ICON.birdSit.replace(/currentColor/g, 'var(--olive)').replace('viewBox="0 0 105 97"', 'viewBox="26 18 80 80"')+'</i>';
+  if (syncN > 0) $('toast').classList.remove('show');
   el.classList.toggle('show', syncN > 0);
 }
 function persist(){ try { store('flo_cache', JSON.stringify(D)); } catch(e) {} }
-function setData(d){ D = d; document.body.classList.remove('locked'); persist(); if (!modal) render(); }
+function setData(d){ D = d; hideMask(); document.body.classList.remove('locked'); persist(); if (!modal) render(); }
 function load(){
   if (!getToken()) return showSetup();
   if (busy) return;
   if (!D) { try { var c = store('flo_cache'); if (c) { D = JSON.parse(c); document.body.classList.remove('locked'); render(); } } catch(e) {} }
-  if (!D) $('app').innerHTML = loaderHtml();
+  if (!D) showMask();
   var bg = !!D; if (bg) syncing(true);
   api(null).then(function(d){ if (bg) syncing(false); if (!busy) setData(d); }).catch(function(e){
-    if (bg) syncing(false);
+    if (bg) syncing(false); hideMask();
     if (e.auth) { store('flo_token', null); return showSetup('連線密碼不正確，請重新輸入'); }
-    if (D) toast('目前離線，顯示上次的資料');
+    if (D) toast('目前離線，顯示上次的資料', 'err');
     else $('app').innerHTML = '<div class="loading">讀取失敗：'+esc(e.message)+'<br><br><button class="add" style="margin:0 auto" onclick="load()">重新讀取</button></div>';
   });
 }
@@ -348,7 +373,7 @@ function showSetup(msg){
 }
 function saveToken(){
   var v = ($('tok').value || '').trim(); if (!v) return;
-  store('flo_token', v); $('app').innerHTML = loaderHtml('連線中'); load();
+  store('flo_token', v); showMask('連線中'); load();
 }
 
 /* ---------- 先在手機上算好畫面，再背景存回試算表 ---------- */
@@ -507,17 +532,17 @@ function call(fn, args, okMsg){
   if (err) { toast(err); return; }
   busy = true; confirmDel = null;
   if (modal) closeModal(); else render();
-  if (okMsg) toast(okMsg);
   syncing(true);
   var act = {addPeriod:'add', updatePeriod:'update', deletePeriod:'delete'}[fn];
   api({token:getToken(), action:act, args:args}).then(function(d){
     busy = false; syncing(false);
     Object.assign(D, d); persist(); if (!modal) render();
+    toast(okMsg || '已儲存', 'ok');
   }).catch(function(e){
     busy = false; syncing(false);
     if (e.auth) { store('flo_token', null); return showSetup('連線密碼不正確，請重新輸入'); }
     var o = JSON.parse(snap); D.periods = o.periods; D.model = o.model; if (!modal) render();
-    toast('沒有存成功：' + (e.message || '連線失敗') + '，請再試一次');
+    toast(e.message || '連線失敗，請再試一次', 'err');
   });
 }
 document.addEventListener('visibilitychange', function(){ if (!document.hidden && getToken() && D) load(); });
@@ -668,7 +693,7 @@ function renderInsight(){
   h += '<div class="card info">'+(insightPhase===cur?'<span class="now">現階段</span>':'')+'<div class="top"><h2>'+esc(p.name)+'</h2>'+
        (rg ? '<div class="range">第 <b>'+rg.a+'</b> 天<i>'+ICON.tilde+'</i>第 <b>'+rg.b+'</b> 天</div>' : '')+'</div>';
   h += '<div class="tabs">'+D.categories.map(function(c){
-    return '<button class="tab'+(c.id===insightCat?' on':'')+'" onclick="insightCat=\''+c.id+'\';render()"><i>'+(ICON[c.id]||'')+'</i><span>'+esc(c.name)+'</span></button>';
+    return '<button class="tab'+(c.id===insightCat?' on':'')+'" style="background:'+BLOCK[insightPhase]+'" onclick="insightCat=\''+c.id+'\';render()"><i>'+(ICON[c.id]||'')+'</i><span>'+esc(c.name)+'</span></button>';
   }).join('')+'</div>';
   var list = D.tips.filter(function(t){ return t.phase===insightPhase && t.category===insightCat; });
   h += '<div class="body">'+(list.length ? blocksHtml(list) : '<p>這個分類還沒有內容，可以在試算表的 tips 分頁新增。</p>')+'</div>';
