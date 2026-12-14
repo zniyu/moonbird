@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Moon bird</title>
+<meta name="theme-color" content="#DDDBB5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Moon bird">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;500&family=Funnel+Sans:wght@300;400;500&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#DDDBB5; --card:#FFFBE5; --ink:#28030A; --wine:#572C34; --olive:#A5A26F; --text:#585248;
+    --pink:#F1A397; --tag:rgba(214,186,161,.6); --rec:#C9C697; --tab:#D9D6AB; --ebb:#B89B7F;
+    --en:"Fredoka",sans-serif; --num:"Funnel Sans",sans-serif;
+    --tc:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg)}
+  body{font-family:var(--tc);color:var(--ink);-webkit-font-smoothing:antialiased;min-height:100vh;padding-bottom:calc(236px + env(safe-area-inset-bottom))}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  main{width:100%;max-width:390px;margin:0 auto;padding-top:calc(32px + env(safe-area-inset-top))}
+  .setup{width:358px;margin:40px auto 0;padding:32px;display:flex;flex-direction:column;gap:16px}
+  .setup h2{font-weight:500;font-size:18px;letter-spacing:1.8px;text-align:center}
+  .setup p{font-size:13px;line-height:1.7;letter-spacing:1px;color:var(--text)}
+  .setup input{height:44px;border:1px solid var(--olive);border-radius:8px;background:#fff;padding:0 14px;font:inherit;font-size:14px;letter-spacing:1px;color:var(--ink)}
+  .setup .err{color:#C0574A}
+  body.locked nav,body.locked .fade{display:none}
+  .header{display:flex;justify-content:center;padding:8px 16px;font-family:var(--en);font-weight:500;font-size:18px;color:var(--ink)}
+  .card{background:var(--card);border-radius:24px}
+  .header + .today{margin-top:16px}
+  .loading{text-align:center;color:var(--olive);padding:80px 20px;font-size:14px;letter-spacing:.1em}
+
+  /* ---------- 今日狀態 ---------- */
+  .today{display:flex;flex-direction:column;align-items:center;gap:16px}
+  .week{display:flex;justify-content:space-between;width:100%;padding:0 16px}
+  .day{width:44px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border-radius:12px;background:var(--card);opacity:.4}
+  .day .w{font-family:var(--en);font-weight:300;font-size:12px}
+  .day .n{font-family:var(--num);font-weight:300;font-size:16px}
+  .day.on{opacity:1}
+  .state{width:358px;padding:24px 40px;display:flex;flex-direction:column;gap:32px}
+  .lab{font-size:14px;letter-spacing:1.4px;color:var(--olive)}
+  .state .row{display:flex;align-items:flex-end;justify-content:space-between;margin-top:12px}
+  .state .name{display:flex;align-items:center;gap:8px;font-size:24px;letter-spacing:2.4px}
+  .state .name i{display:block;width:24px;height:24px;color:var(--bg)}
+  .state .name i svg{width:24px;height:24px;stroke-width:1.5}
+  .state .left{display:flex;align-items:center;gap:8px;font-size:12px;letter-spacing:1.2px;color:var(--wine)}
+  .state .left b{font-family:var(--num);font-weight:400;font-size:16px;color:var(--olive)}
+  .tags{display:flex;gap:12px;flex-wrap:wrap}
+  .tags span{background:var(--tag);color:var(--wine);font-size:14px;letter-spacing:1.4px;padding:4px 12px;border-radius:500px}
+  .count{width:358px;padding:24px 40px;display:flex;flex-direction:column;gap:48px}
+  .count .big{display:flex;align-items:flex-end;gap:12px}
+  .count .num{font-family:var(--num);font-size:64px;line-height:1.2;letter-spacing:1.28px;color:var(--text)}
+  .count .unit{flex:1;padding:16px 0;font-size:16px;color:var(--text)}
+  .count .bird{width:105px;height:97px;flex:none;color:var(--olive)}
+  .clab{font-weight:500;font-size:16px;letter-spacing:1.6px;color:var(--olive)}
+  .count.came .clab,.count.came .bird{color:#E69689}
+  .count.late .clab,.count.late .bird{color:#B89B7F}
+  .cta{display:flex;align-items:center;justify-content:center;gap:8px;width:318px;margin:26px auto 0;padding:12px 40px;border-radius:500px;
+       background:var(--wine);color:#fff;font-weight:500;font-size:16px;letter-spacing:1.6px}
+  .cta i{display:block;width:20px;height:20px;color:var(--pink)}
+  .cta.ebb{background:var(--ebb)} .cta.ebb i{color:#fff}
+  .cta:disabled{opacity:.5}
+  .done{text-align:center;margin-top:30px;font-size:13px;letter-spacing:1.2px;color:var(--olive)}
+
+  /* ---------- 生理月曆 ---------- */
+  .cal-head{display:flex;align-items:center;justify-content:space-between;padding:8px 20px}
+  .cal-head b{font-family:var(--num);font-weight:500;font-size:18px}
+  .cal-head button{width:22px;height:22px;display:flex}
+  .grid{display:grid;grid-template-columns:repeat(7,44px);column-gap:8px;row-gap:11px;justify-content:center;margin-top:11px}
+  .grid .wd{font-family:var(--en);font-weight:300;font-size:12px;text-align:center}
+  .grid .c{height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+           font-family:var(--num);font-weight:300;font-size:16px;background:var(--card);opacity:.4}
+  .grid .c.on{opacity:1}
+  .grid .blank{height:36px}
+  .divider{display:block;width:353px;height:48px;margin:0 auto}
+  .cal-legend{display:flex;justify-content:center;gap:16px;margin-top:16px;font-size:12px;letter-spacing:1.2px;color:var(--wine)}
+  .cal-legend span{display:flex;align-items:center;gap:6px}
+  .cal-legend b{display:block;width:8px;height:8px;border-radius:50%}
+  .sec-title{text-align:center;font-weight:400;font-size:16px;letter-spacing:1.6px;margin:8px 0 24px}
+  .stats{display:flex;gap:16px;width:353px;margin:0 auto}
+  .stat{position:relative;flex:1;height:100px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .stat i{position:absolute;left:16px;top:16px;width:13px;height:13px}
+  .stat b{font-family:var(--num);font-weight:400;font-size:40px;line-height:1.2;color:var(--wine)}
+  .stat small{font-size:12px;letter-spacing:1.2px;color:var(--wine)}
+  .hist{width:358px;margin:72px auto 0;display:flex;flex-direction:column;align-items:center;gap:24px}
+  .hist h2{font-weight:400;font-size:16px;letter-spacing:1.6px}
+  .add{display:flex;align-items:center;justify-content:center;gap:8px;width:195px;margin-top:-12px;padding:12px 0;border-radius:500px;
+       background:var(--wine);color:#fff;font-size:14px;letter-spacing:1.4px}
+  .add i{display:block;width:16px;height:16px;color:#E69689}
+  .recs{width:100%;display:flex;flex-direction:column;gap:12px}
+  .rec{display:flex;align-items:center;justify-content:space-between;padding:12px 24px 16px 32px;border-radius:24px;background:var(--rec);cursor:pointer}
+  .rec .t{display:flex;align-items:flex-end;gap:4px;color:var(--wine);font-size:12px;letter-spacing:1.2px}
+  .rec .t i{display:block;width:20px;height:20px}
+  .rec .t span{padding:5px 0}
+  .rec .t b{font-family:var(--num);font-weight:400;font-size:24px;line-height:1.2}
+  .rec .d{display:flex;align-items:center;gap:8px;margin-top:4px;font-family:var(--num);font-weight:300;font-size:12px;color:rgba(87,44,52,.7)}
+  .rec .d i{display:block;width:16px;height:16px}
+  .rec .note{font-size:12px;color:rgba(87,44,52,.7);margin-top:2px}
+  .rec .x{width:24px;height:24px;display:flex;flex:none}
+  .rec .x.confirm{width:auto;height:auto;padding:4px 10px;border-radius:500px;background:rgba(255,255,255,.6);color:var(--wine);font-size:12px;letter-spacing:1.2px}
+  .empty{font-size:13px;color:var(--olive);letter-spacing:1.2px}
+
+  /* ---------- 新增／編輯 ---------- */
+  .overlay{position:fixed;inset:0;z-index:30;background:rgba(48,42,20,.45);display:flex;align-items:flex-end;justify-content:center}
+  .sheet{width:100%;max-width:390px;margin:0 auto;background:var(--wine);border-radius:24px 24px 0 0;padding:32px 32px calc(80px + env(safe-area-inset-bottom));
+         display:flex;flex-direction:column;align-items:center;gap:32px}
+  .sheet .form{width:255px;display:flex;flex-direction:column;gap:24px}
+  .sheet{position:relative;animation:sheetIn .42s cubic-bezier(.22,1,.36,1)}
+  .overlay{animation:fadeIn .3s ease}
+  .overlay.out{animation:fadeOut .26s ease forwards}
+  .overlay.out .sheet{animation:sheetOut .26s ease-in forwards}
+  @keyframes sheetIn{from{transform:translateY(100%)}to{transform:none}}
+  @keyframes sheetOut{from{transform:none}to{transform:translateY(100%)}}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes fadeOut{from{opacity:1}to{opacity:0}}
+  @media (prefers-reduced-motion: reduce){ .sheet,.overlay,.overlay.out,.overlay.out .sheet{animation:none} }
+  .sheet .close{position:absolute;top:24px;right:24px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+  .sheet .close svg{width:24px;height:24px}
+  .sheet h3{text-align:center;color:#fff;font-weight:700;font-size:14px;letter-spacing:1.4px}
+  .sheet .fields{display:flex;flex-direction:column;gap:16px}
+  .sheet label{display:block;color:#fff;font-size:12px;letter-spacing:1.2px;margin-bottom:8px}
+  .field{position:relative;height:44px;border:1px solid #fff;border-radius:8px}
+  .field input{width:100%;height:100%;padding:0 44px 0 16px;border:0;background:none;color:#fff;font:inherit;font-size:14px;letter-spacing:1.4px;
+               -webkit-appearance:none;appearance:none;color-scheme:dark;min-width:0}
+  .field input::placeholder{color:rgba(255,255,255,.5)}
+  .field input[type=date]::-webkit-calendar-picker-indicator{opacity:0;position:absolute;right:0;width:44px;height:100%;cursor:pointer}
+  .field .ph{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.5);font-size:14px;letter-spacing:1.4px;pointer-events:none}
+  .field.has .ph{display:none}
+  .field:not(.has) input[type=date]{color:transparent}
+  .field:not(.has) input[type=date]::-webkit-datetime-edit{color:transparent}
+  .field .ic{position:absolute;right:16px;top:50%;transform:translateY(-50%);width:16px;height:16px;pointer-events:none}
+  .field.text input{padding-right:16px}
+  .sheet .go{display:flex;align-items:center;justify-content:center;gap:8px;width:255px;padding:12px 0;border-radius:500px;background:var(--pink);
+             color:var(--wine);font-weight:500;font-size:14px;letter-spacing:1.4px}
+  .sheet .go i{display:block;width:16px;height:16px}
+  .sheet .go:disabled{opacity:.5}
+
+  /* ---------- 週期洞察 ---------- */
+  .chart{width:358px;height:240px;margin:16px auto 0;padding:16px;display:flex;flex-direction:column;gap:12px}
+  .blocks{position:relative;flex:1;display:flex;gap:8px}
+  .blk{position:relative;height:100%;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:16px;
+       font-size:12px;letter-spacing:1.2px;color:var(--wine);cursor:pointer;min-width:0}
+  .blk i{display:block;width:16px;height:16px}
+  .blk.on{box-shadow:inset 0 0 0 2px var(--wine)}
+  .curves{position:absolute;inset:0;pointer-events:none}
+  .legend{display:flex;justify-content:center;gap:16px;font-size:12px;letter-spacing:1.2px;color:var(--wine)}
+  .legend span{display:flex;align-items:center;gap:8px}
+  .legend svg{width:19px;height:2px}
+  .info{position:relative;width:358px;margin:16px auto 0;padding:40px 32px 56px;display:flex;flex-direction:column;align-items:center;gap:24px}
+  .info .top{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .info h2{font-weight:500;font-size:24px;letter-spacing:2.4px}
+  .info .range{display:flex;align-items:center;gap:4px;font-size:14px;letter-spacing:1.4px;line-height:1.5;color:var(--text)}
+  .info .range b{font-family:var(--num);font-weight:400}
+  .info .range i{display:block;width:16px;height:16px}
+  .now{position:absolute;left:16px;top:16px;padding:4px 12px;border-radius:500px;background:#F3E59B;color:var(--wine);font-size:12px;letter-spacing:1.2px;font-weight:400}
+  .tabs{display:flex;gap:16px}
+  .tab{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 12px;border-radius:16px;background:var(--tab);color:var(--wine);
+       font-size:12px;letter-spacing:1.2px;line-height:1.25}
+  .tab i{display:block;width:20px;height:20px}
+  .tab span{display:block;width:14px;text-align:center;word-break:break-all}
+  .tab.on{background:var(--wine);color:#fff}
+  .body{width:100%;font-size:14px;letter-spacing:1.4px;line-height:1.5;color:var(--text)}
+  .body p{margin:0}
+  .body strong{font-weight:700}
+  .body ul{list-style:disc;padding-left:18px;margin:0}
+  .body .gap{height:18px}
+  .info .bird{position:absolute;right:0;bottom:-49px;width:111px;height:102px;pointer-events:none}
+  .memo{width:358px;margin:64px auto 0;font-size:12px;letter-spacing:1px;color:var(--olive)}
+  .memo summary{cursor:pointer}
+  .memo ul{padding-left:18px;margin-top:6px;line-height:1.6}
+
+  /* ---------- 導覽列 ---------- */
+  nav{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:calc(32px + env(safe-area-inset-bottom));width:358px;
+      display:flex;padding:8px;border-radius:24px;background:var(--card)}
+  nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 8px;border-radius:16px;color:var(--olive);
+             font-size:12px;letter-spacing:1.2px}
+  nav button i{display:block;width:24px;height:24px}
+  nav{overflow:hidden}
+  nav .pill{position:absolute;left:8px;top:8px;bottom:8px;width:calc((100% - 16px) / 3);border-radius:16px;background:var(--olive);
+            transition:transform .42s cubic-bezier(.34,1.36,.5,1);z-index:0}
+  nav button{position:relative;z-index:1;transition:color .25s ease}
+  nav button.on{color:var(--card);font-weight:500}
+  nav button.on i{animation:pop .45s cubic-bezier(.34,1.56,.5,1)}
+  nav button:active i{transform:scale(.9)}
+  @keyframes pop{0%{transform:scale(.8) translateY(2px)}60%{transform:scale(1.12) translateY(-2px)}100%{transform:none}}
+  #app{animation:none}
+  #app.enter{animation:fadeup .32s ease-out}
+  @keyframes fadeup{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .fade{position:fixed;z-index:15;left:0;right:0;bottom:0;height:calc(170px + env(safe-area-inset-bottom));pointer-events:none;
+        background:linear-gradient(to bottom, rgba(221,219,181,0) 0%, rgba(221,219,181,.85) 45%, #DDDBB5 70%)}
+  @media (prefers-reduced-motion: reduce){ nav .pill{transition:none} nav button.on i,#app.enter{animation:none} }
+  #toast{position:fixed;z-index:40;left:50%;bottom:130px;transform:translateX(-50%);background:rgba(87,44,52,.92);color:#fff;
+         padding:9px 16px;border-radius:12px;font-size:13px;letter-spacing:1.2px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90%}
+  #toast.show{opacity:1}
+</style>
+</head>
+<body>
+<main id="app"><div class="loading">讀取中…</div></main>
+<div id="layer"></div>
+<div class="fade"></div>
+<nav>
+  <span class="pill"></span>
+  <button data-tab="today" class="on"></button>
+  <button data-tab="calendar"></button>
+  <button data-tab="insight"></button>
+</nav>
+<div id="toast"></div>
+
+<script>
+/* ---------- 圖示（取自 Figma 設計稿，顏色改為 currentColor） ---------- */
+var ICON = {
+  today: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M19.5483 18C20.7476 16.9645 21.5819 15.6272 22 14.1756C19.5473 14.4746 17.0369 13.3432 15.7234 11.1113C14.4099 8.87928 14.6664 6.1807 16.1567 4.2463C14.1701 3.75234 11.9929 3.98823 10.0779 5.07295C7.30713 6.64236 5.83056 9.56635 6.0155 12.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M2 15.3739C3.13649 16.1865 4.59053 16.1865 5.72702 15.3739C6.41225 14.8754 7.31476 14.8754 7.99999 15.3739C9.13648 16.1865 10.6072 16.2049 11.727 15.3924M17 19.6352C15.8635 18.8226 14.4095 18.8226 13.273 19.6352C12.5877 20.1338 11.6685 20.1153 10.9833 19.6167C9.8468 18.8042 8.39277 18.8042 7.27299 19.6167C6.57104 20.1153 5.68524 20.1153 5 19.6167" stroke-width="1.5" stroke-linecap="round" stroke="currentColor"/></svg>',
+  calendar: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M16 2V6M8 2V6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M13 4H11C7.22876 4 5.34315 4 4.17157 5.17157C3 6.34315 3 8.22876 3 12V14C3 17.7712 3 19.6569 4.17157 20.8284C5.34315 22 7.22876 22 11 22H13C16.7712 22 18.6569 22 19.8284 20.8284C21 19.6569 21 17.7712 21 14V12C21 8.22876 21 6.34315 19.8284 5.17157C18.6569 4 16.7712 4 13 4Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M3 10H21" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M12 14.75V16M12 16V17.25M12 16H11M12 16H13M14 16L13.1324 15.7108C12.7343 15.5781 12.4219 15.2657 12.2891 14.8675L12 14L11.7108 14.8675C11.5781 15.2657 11.2657 15.5781 10.8676 15.7108L10 16L10.8676 16.2892C11.2657 16.4219 11.5781 16.7343 11.7108 17.1325L12 18L12.2891 17.1325C12.4219 16.7343 12.7343 16.4219 13.1324 16.2892L14 16Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+  insight: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M17 17L21 21" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M19 11C19 15.4183 15.4183 19 11 19C6.58172 19 3 15.4183 3 11C3 6.58172 6.58172 3 11 3C15.4183 3 19 6.58172 19 11Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M11 9.125V11M11 11V12.875M11 11H9.5M11 11H12.5M14 11L12.6987 10.5662C12.1015 10.3672 11.6328 9.89853 11.4338 9.30132L11 8L10.5662 9.30132C10.3672 9.89853 9.89853 10.3672 9.30132 10.5662L8 11L9.30132 11.4338C9.89853 11.6328 10.3672 12.1015 10.5662 12.6987L11 14L11.4338 12.6987C11.6328 12.1015 12.1015 11.6328 12.6987 11.4338L14 11Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+  wave: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M4 6.3202C6.16669 3.74994 7.84567 4.72795 10.3333 6.3202C12.821 7.91244 15.3333 8.92562 16.6667 6.3202" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M4.5 11.5819C6.66669 9.01166 8.34567 9.98967 10.8333 11.5819C13.321 13.1742 15.8333 14.1873 17.1667 11.5819" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+  ebb: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M11.6666 1.83345C11.1281 1.72413 10.5707 1.66675 9.99996 1.66675C9.42921 1.66675 8.87179 1.72413 8.33329 1.83345M18.1666 8.33341C18.2759 8.87191 18.3333 9.42933 18.3333 10.0001C18.3333 10.5708 18.2759 11.1282 18.1666 11.6667M11.6666 18.1667C11.1281 18.276 10.5707 18.3334 9.99996 18.3334C9.42921 18.3334 8.87179 18.276 8.33329 18.1667M1.83333 11.6667C1.72401 11.1282 1.66663 10.5708 1.66663 10.0001C1.66663 9.42933 1.72401 8.87191 1.83333 8.33341M14.5833 3.03926C15.5276 3.66232 16.3377 4.4724 16.9608 5.41675M16.9608 14.5834C16.3377 15.5277 15.5276 16.3378 14.5833 16.9609M5.41663 16.9609C4.47228 16.3378 3.6622 15.5277 3.03914 14.5834M3.03914 5.41675C3.6622 4.4724 4.47228 3.66232 5.41663 3.03926" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+  arrowL: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M13.75 16.5C13.75 16.5 8.25001 12.4493 8.25 11C8.24999 9.55057 13.75 5.5 13.75 5.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#585248"/></svg>',
+  arrowR: '<svg width="22" height="22" viewBox="0 0 22 22" fill="none"><path d="M8.25 16.5C8.25 16.5 13.75 12.4493 13.75 11C13.75 9.55057 8.25 5.5 8.25 5.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#585248"/></svg>',
+  moon: '<svg width="13" height="13" viewBox="0 0 13 13" fill="none"><path d="M12.5 7.81267C11.7423 8.2172 10.8769 8.44659 9.95796 8.44659C6.97312 8.44659 4.55342 6.02688 4.55342 3.04201C4.55342 2.12307 4.78277 1.25769 5.18735 0.5C2.50062 1.12967 0.5 3.54113 0.5 6.41985C0.5 9.77783 3.22217 12.5 6.58015 12.5C9.45888 12.5 11.8703 10.4994 12.5 7.81267Z" stroke-linecap="round" stroke-linejoin="round" stroke="#28030A"/></svg>',
+  drop: '<svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M1.75 6.839C1.75 4.74693 3.54039 2.67953 4.79706 1.48611C5.47955 0.837964 6.52045 0.837964 7.20295 1.48611C8.4596 2.67953 10.25 4.74693 10.25 6.839C10.25 8.8902 8.6406 11 6 11C3.35939 11 1.75 8.8902 1.75 6.839Z" stroke="#572C34"/></svg>',
+  plus: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8.00073 2.66724V13.3339" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M13.3339 8.00073H2.66724" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+  x: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M18 6L12 12M12 12L6 18M12 12L18 18M12 12L6 6" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="white" stroke-opacity="0.6"/></svg>',
+  tilde: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8.26554C4.16669 6.20933 5.84567 6.99174 8.33333 8.26554C10.821 9.53933 13.3333 10.3499 14.6667 8.26554" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#A5A26F"/></svg>',
+  tildeRec: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M2 8.26554C4.16669 6.20933 5.84567 6.99174 8.33333 8.26554C10.821 9.53933 13.3333 10.3499 14.6667 8.26554" stroke-linecap="round" stroke-linejoin="round" stroke="#572C34" stroke-opacity="0.7"/></svg>',
+  calField: '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10.6666 1.33325V3.99992M5.33325 1.33325V3.99992" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#F1A397"/><path d="M8.66667 2.66675H7.33333C4.81917 2.66675 3.5621 2.66675 2.78105 3.44779C2 4.22885 2 5.48592 2 8.00008V9.33341C2 11.8475 2 13.1047 2.78105 13.8857C3.5621 14.6667 4.81917 14.6667 7.33333 14.6667H8.66667C11.1808 14.6667 12.4379 14.6667 13.2189 13.8857C14 13.1047 14 11.8475 14 9.33341V8.00008C14 5.48592 14 4.22885 13.2189 3.44779C12.4379 2.66675 11.1808 2.66675 8.66667 2.66675Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#F1A397"/><path d="M2 6.66675H14" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#F1A397"/><path d="M8.00009 9.83325V10.6666M8.00009 10.6666V11.4999M8.00009 10.6666H7.33343M8.00009 10.6666H8.66675M9.33341 10.6666L8.75502 10.4738C8.4896 10.3853 8.28133 10.177 8.19284 9.91162L8.00009 9.33325L7.80729 9.91162C7.7188 10.177 7.51054 10.3853 7.24512 10.4738L6.66675 10.6666L7.24512 10.8594C7.51054 10.9478 7.7188 11.1561 7.80729 11.4216L8.00009 11.9999L8.19284 11.4216C8.28133 11.1561 8.4896 10.9478 8.75502 10.8594L9.33341 10.6666Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="#F1A397"/></svg>',
+  divider: '<svg width="353" height="48" viewBox="0 0 353 48" fill="none" preserveAspectRatio="none"><path d="M0 24H2.52143M353 24H350.478M7.56429 24H12.6071M17.65 24H22.6929M27.7357 24H32.7786M37.8214 24H42.8643M47.9071 24H52.95M57.9929 24H63.0357M68.0786 24H73.1214M78.1643 24H83.2071M88.25 24H93.2929M98.3357 24H103.379M108.421 24H113.464M118.507 24H123.55M128.593 24H133.636M138.679 24H143.721M148.764 24H153.807M158.85 24H163.893M168.936 24H173.979M179.021 24H184.064M189.107 24H194.15M199.193 24H204.236M209.279 24H214.321M219.364 24H224.407M229.45 24H234.493M239.536 24H244.579M249.622 24H254.664M259.707 24H264.75M269.793 24H274.836M279.879 24H284.921M289.964 24H295.007M300.05 24H305.093M310.136 24H315.179M320.221 24H325.264M330.307 24H335.35M340.393 24H345.436" stroke="#FFFBE5"/></svg>',
+  legE: '<svg width="19" height="2" viewBox="0 0 19 2" fill="none"><path d="M0.75 0.75H2.875M17.75 0.75H15.625M7.125 0.75H11.375" stroke-width="1.5" stroke-linecap="round" stroke="#572C34"/></svg>',
+  legP: '<svg width="19" height="2" viewBox="0 0 19 2" fill="none"><path d="M0.75 0.75H2.16667M17.75 0.75H16.3333M5 0.75H7.83333M10.6667 0.75H13.5" stroke-width="1.5" stroke-linecap="round" stroke="#572C34"/></svg>',
+  legL: '<svg width="19" height="2" viewBox="0 0 19 2" fill="none"><path d="M0.75 0.75H17.75" stroke-width="1.5" stroke-linecap="round" stroke="#572C34"/></svg>',
+  plan: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M12.0802 1.66699H7.91357C7.22322 1.66699 6.66357 2.22663 6.66357 2.91699C6.66357 3.60734 7.22322 4.16699 7.91357 4.16699H12.0802C12.7706 4.16699 13.3302 3.60734 13.3302 2.91699C13.3302 2.22663 12.7706 1.66699 12.0802 1.66699Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M13.3301 2.91699C14.6247 2.956 15.3968 3.10038 15.9312 3.63479C16.6634 4.36703 16.6634 5.54552 16.6634 7.90252V13.3332C16.6634 15.6903 16.6634 16.8688 15.9312 17.601C15.1989 18.3332 14.0204 18.3332 11.6634 18.3332H8.33008C5.97306 18.3332 4.79455 18.3332 4.06232 17.601C3.33009 16.8688 3.33009 15.6903 3.33008 13.3333L3.33009 7.90256C3.33009 5.54553 3.33009 4.36702 4.06232 3.63478C4.59672 3.10038 5.36884 2.956 6.66333 2.91699" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M6.24658 9.16702L7.07992 10.0004L8.74659 7.91699" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M11.25 14.167H13.75M11.25 9.16699H13.75" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M7.1875 14.1668H7.08333M7.29167 14.1668C7.29167 14.2818 7.19839 14.3752 7.08333 14.3752C6.96827 14.3752 6.875 14.2818 6.875 14.1668C6.875 14.0517 6.96827 13.9585 7.08333 13.9585C7.19839 13.9585 7.29167 14.0517 7.29167 14.1668Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+  food: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M15.2088 8.75H16.367C17.9099 8.75 18.3685 8.97125 18.3313 10.0698C18.2698 11.8895 17.4492 14.0039 14.1667 14.5833" stroke-width="1.5" stroke-linecap="round" stroke="currentColor"/><path d="M4.95531 17.1788C2.14329 15.0167 1.72898 11.9501 1.66794 8.75012C1.64157 7.36779 2.0428 7.08337 3.88274 7.08337H12.7841C14.624 7.08337 15.0252 7.36779 14.9989 8.75012C14.9378 11.9501 14.5235 15.0167 11.7115 17.1788C10.9112 17.794 10.236 17.9167 9.09958 17.9167H7.56728C6.4308 17.9167 5.75556 17.794 4.95531 17.1788Z" stroke-width="1.5" stroke-linecap="round" stroke="currentColor"/><path d="M8.33325 7.08337V11.25M7.08678 13.5805L7.33005 12.0376C7.4013 11.5857 7.82846 11.25 8.33228 11.25C8.83608 11.25 9.26325 11.5857 9.3345 12.0376L9.57775 13.5805C9.70892 14.412 6.97169 14.3105 7.08678 13.5805Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M9.424 2.08337C8.96842 2.36555 8.33425 3.33337 8.33425 4.58337M6.28301 3.33337C6.28301 3.33337 5.83325 3.75004 5.83325 4.58337M11.6676 3.33337C11.4398 3.47446 11.2499 4.16671 11.2499 4.58337" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+  exercise: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M13.3333 4.58337C13.3333 5.27373 12.7736 5.83337 12.0833 5.83337C11.3929 5.83337 10.8333 5.27373 10.8333 4.58337C10.8333 3.89302 11.3929 3.33337 12.0833 3.33337C12.7736 3.33337 13.3333 3.89302 13.3333 4.58337Z" stroke-width="1.5" stroke="currentColor"/><path d="M11.9668 12.5L12.7532 12.045C13.6488 11.5269 14.0966 11.2678 14.1571 10.8987C14.1666 10.841 14.169 10.7826 14.1644 10.7245C14.1352 10.3524 13.7103 10.0658 12.8607 9.49225L8.93825 6.84466C7.39765 5.80481 7.0432 3.90928 8.12581 2.5" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M8.93817 6.84466C6.85482 8.928 5.83325 14.6937 5.83325 17.5002M8.12573 2.5C7.04312 3.90928 7.39757 5.80481 8.93817 6.84466L11.1437 8.33333M11.1437 8.33333L12.8607 9.49225L12.8615 9.49279C13.7105 10.0659 14.1351 10.3525 14.1643 10.7245C14.1689 10.7826 14.1665 10.841 14.157 10.8987C14.0965 11.2678 13.6488 11.5269 12.7532 12.045L11.9668 12.5M12.5001 17.5002C11.6889 16.5539 10.8547 15.25 10.0418 14.0482C9.47209 13.2062 9.18734 12.7852 9.15367 12.3443C9.12 11.9036 9.30292 11.5174 9.66875 10.7452C10.0136 10.0173 10.4747 9.19925 11.1437 8.33333M9.15367 12.3443L6.66659 11.6667" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+  focus: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M10 12.5V18.3333" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M15.5622 15.7697C14.8015 17.4786 12.7602 18.3333 10 18.3333C10 16.005 11.6294 14.6447 14.2105 14.2529C14.9755 14.1368 15.358 14.0787 15.6603 14.4745C15.9627 14.8702 15.8292 15.1701 15.5622 15.7697Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M4.43782 15.7697C5.19861 17.4786 7.23991 18.3333 10.0001 18.3333C10.0001 16.005 8.37066 14.6447 5.78955 14.2529C5.02456 14.1368 4.64206 14.0787 4.33972 14.4745C4.03738 14.8702 4.17086 15.1701 4.43782 15.7697Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M11.6648 3.33415C11.6648 3.60081 11.6023 4.02776 11.4911 4.49971C11.8441 4.16728 12.1826 3.89956 12.4135 3.76621C13.2107 3.30596 14.23 3.57909 14.6902 4.37625C15.1505 5.1734 14.8773 6.19271 14.0802 6.65296C13.8497 6.78606 13.4496 6.94496 12.9862 7.08431C13.4502 7.22369 13.8507 7.38269 14.0815 7.5159C14.8787 7.97613 15.1517 8.99541 14.6915 9.79258C14.2312 10.5897 13.212 10.8629 12.4148 10.4027C12.1836 10.2692 11.8445 10.001 11.4909 9.66808C11.6022 10.1402 11.6648 10.5673 11.6648 10.8342C11.6648 11.7546 10.9187 12.5008 9.99816 12.5008C9.07766 12.5008 8.3315 11.7546 8.3315 10.8342C8.3315 10.568 8.39391 10.1424 8.505 9.67175C8.15283 10.0031 7.81542 10.2699 7.585 10.4029C6.78784 10.8632 5.76852 10.5901 5.30829 9.79291C4.84805 8.99575 5.12117 7.97644 5.91833 7.51621C6.14918 7.38292 6.54997 7.22378 7.01411 7.08431C6.55056 6.94486 6.1503 6.78583 5.91961 6.65265C5.12246 6.19241 4.84933 5.17309 5.30957 4.37594C5.76981 3.57878 6.78912 3.30566 7.58628 3.7659C7.81646 3.89879 8.15326 4.16516 8.50483 4.49605C8.39391 4.02554 8.3315 3.60012 8.3315 3.33415C8.3315 2.41367 9.07766 1.66748 9.99816 1.66748C10.9187 1.66748 11.6648 2.41367 11.6648 3.33415Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M10.1042 7.08333H10.0001M10.2084 7.08333C10.2084 7.19839 10.1152 7.29167 10.0001 7.29167C9.885 7.29167 9.79175 7.19839 9.79175 7.08333C9.79175 6.96827 9.885 6.875 10.0001 6.875C10.1152 6.875 10.2084 6.96827 10.2084 7.08333Z" stroke-width="1.5" stroke-linecap="round" stroke="currentColor"/></svg>',
+  love: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M16.6666 18.3333H4.99992C4.07944 18.3333 3.33325 17.5871 3.33325 16.6666M3.33325 16.6666C3.33325 15.7461 4.07944 15 4.99992 15H16.6666V4.99996C16.6666 3.42861 16.6666 2.64293 16.1784 2.15478C15.6903 1.66663 14.9046 1.66663 13.3333 1.66663H8.33325C5.97623 1.66663 4.79772 1.66663 4.06549 2.39886C3.33325 3.13109 3.33325 4.3096 3.33325 6.66663V16.6666Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M16.2501 15C16.2501 15 15.4167 15.6357 15.4167 16.6667C15.4167 17.6977 16.2501 18.3333 16.2501 18.3333" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M9.47033 11.0673C8.52991 10.3434 6.66675 8.68838 6.66675 7.19902C6.66675 6.21463 7.36851 5.41663 8.33341 5.41663C8.83341 5.41663 9.33341 5.58819 10.0001 6.27446C10.6667 5.58819 11.1667 5.41663 11.6667 5.41663C12.6317 5.41663 13.3334 6.21463 13.3334 7.19902C13.3334 8.68838 11.4702 10.3434 10.5298 11.0673C10.2134 11.3109 9.78675 11.3109 9.47033 11.0673Z" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+  birdSit: '<svg width="105" height="97" viewBox="0 0 105 97" fill="none"><path d="M74.6031 36.9182C69.0265 25.8515 57.6486 18.9062 45.253 19.001L38.0549 19.0571L43.0595 28.5664C44.544 31.3901 45.3161 34.5295 45.3161 37.7145V60.2584C45.3161 80.2803 61.5547 96.5103 81.587 96.5103H104.62L74.6031 36.9182ZM56.0342 35.3538C54.5953 35.3538 53.4301 34.1857 53.4301 32.7511C53.4301 31.3164 54.5953 30.1484 56.0342 30.1484C57.4731 30.1484 58.6383 31.3129 58.6383 32.7511C58.6383 34.1892 57.4731 35.3538 56.0342 35.3538Z" fill="currentColor"/><path d="M51.3034 79.8663H33.5979C30.4147 79.8663 27.8247 77.2777 27.8247 74.0962V73.4613C27.8247 73.0755 28.1406 72.7598 28.5266 72.7598C28.9127 72.7598 29.2285 73.0755 29.2285 73.4613V74.0962C29.2285 76.506 31.1903 78.4633 33.5979 78.4633H51.3034C51.6895 78.4633 52.0053 78.779 52.0053 79.1648C52.0053 79.5507 51.6895 79.8663 51.3034 79.8663Z" fill="currentColor"/><path d="M59.7261 89.0985H37.4021C34.2189 89.0985 31.6289 86.5098 31.6289 83.3284V82.6935C31.6289 82.3076 31.9448 81.9919 32.3308 81.9919C32.7169 81.9919 33.0327 82.3076 33.0327 82.6935V83.3284C33.0327 85.7382 34.9945 87.6954 37.4021 87.6954H59.7261C60.1122 87.6954 60.428 88.0111 60.428 88.397C60.428 88.7828 60.1122 89.0985 59.7261 89.0985Z" fill="currentColor"/></svg>',
+  birdStand: '<svg width="111" height="102" viewBox="0 0 111 102" fill="none"><path d="M56.8267 32.8974C53.0485 25.4212 45.3401 20.7294 36.9421 20.7934L32.0654 20.8313L35.456 27.2553C36.4618 29.1628 36.9849 31.2836 36.9849 33.4353V48.6648C36.9849 62.1905 47.9864 73.1547 61.5583 73.1547H77.163L56.8267 32.8974ZM44.2463 31.8405C43.2715 31.8405 42.4821 31.0514 42.4821 30.0823C42.4821 29.1131 43.2715 28.324 44.2463 28.324C45.2212 28.324 46.0106 29.1107 46.0106 30.0823C46.0106 31.0538 45.2212 31.8405 44.2463 31.8405Z" fill="#572C34"/><path d="M49.3988 82.2588H48.9685C48.7069 82.2588 48.4929 82.0455 48.4929 81.7848C48.4929 81.5242 48.7069 81.3109 48.9685 81.3109H49.3988C51.0323 81.3109 52.359 79.9863 52.359 78.3608V66.4061C52.359 66.1454 52.573 65.9321 52.8346 65.9321C53.0961 65.9321 53.3101 66.1454 53.3101 66.4061V78.3608C53.3101 80.51 51.5554 82.2588 49.3988 82.2588Z" fill="#572C34"/><path d="M55.6593 82.2588H55.229C54.9674 82.2588 54.7534 82.0455 54.7534 81.7849C54.7534 81.5242 54.9674 81.3109 55.229 81.3109H55.6593C57.2928 81.3109 58.6195 79.9863 58.6195 78.3608V63.2876C58.6195 63.027 58.8335 62.8137 59.0951 62.8137C59.3566 62.8137 59.5706 63.027 59.5706 63.2876V78.3608C59.5706 80.51 57.8159 82.2588 55.6593 82.2588Z" fill="#572C34"/></svg>'
+};
+/* 四個階段的圖示（16×16，可放大使用） */
+var PHASE_ICON = {
+  menstrual: '<svg viewBox="0 0 16 16" fill="none"><path d="M2 5.05619C4.16669 2.99998 5.84567 3.78239 8.33333 5.05619C10.821 6.32998 13.3333 7.14052 14.6667 5.05619" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M2 10.7655C4.16669 8.70933 5.84567 9.49174 8.33333 10.7655C10.821 12.0393 13.3333 12.8499 14.6667 10.7655" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+  follicular: '<svg viewBox="0 0 16 16" fill="none"><path d="M13.9999 8.66671C13.9999 9.40309 13.403 10 12.6666 10C11.9302 10 11.3333 9.40309 11.3333 8.66671C11.3333 7.93033 11.9302 7.33337 12.6666 7.33337C13.403 7.33337 13.9999 7.93033 13.9999 8.66671Z" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M10.6667 12.6666C10.6667 13.7712 9.77132 14.6666 8.66675 14.6666C7.56218 14.6666 6.66675 13.7712 6.66675 12.6666C6.66675 11.5621 7.56218 10.6666 8.66675 10.6666C9.77132 10.6666 10.6667 11.5621 10.6667 12.6666Z" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M9.33333 5.00004C9.33333 7.02508 7.69171 8.66671 5.66667 8.66671C3.64162 8.66671 2 7.02508 2 5.00004C2 2.975 3.64162 1.33337 5.66667 1.33337C7.69171 1.33337 9.33333 2.975 9.33333 5.00004Z" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M4 5.00004C4 4.07957 4.74619 3.33337 5.66667 3.33337" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+  ovulatory: '<svg viewBox="0 0 16 16" fill="none"><path d="M9.33341 12.6667C9.33341 13.4031 8.73646 14 8.00008 14C7.2637 14 6.66675 13.4031 6.66675 12.6667C6.66675 11.9303 7.2637 11.3334 8.00008 11.3334C8.73646 11.3334 9.33341 11.9303 9.33341 12.6667Z" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M3.99992 12.6667C3.99992 13.4031 3.40297 14 2.66659 14C1.93021 14 1.33325 13.4031 1.33325 12.6667C1.33325 11.9303 1.93021 11.3334 2.66659 11.3334C3.40297 11.3334 3.99992 11.9303 3.99992 12.6667Z" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M11.9999 7.99996C11.9999 8.73634 11.403 9.33329 10.6666 9.33329C9.93021 9.33329 9.33325 8.73634 9.33325 7.99996C9.33325 7.26358 9.93021 6.66663 10.6666 6.66663C11.403 6.66663 11.9999 7.26358 11.9999 7.99996Z" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M6.66667 7.99996C6.66667 8.73634 6.06971 9.33329 5.33333 9.33329C4.59695 9.33329 4 8.73634 4 7.99996C4 7.26358 4.59695 6.66663 5.33333 6.66663C6.06971 6.66663 6.66667 7.26358 6.66667 7.99996Z" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M9.33341 3.33333C9.33341 4.06971 8.73646 4.66667 8.00008 4.66667C7.2637 4.66667 6.66675 4.06971 6.66675 3.33333C6.66675 2.59695 7.2637 2 8.00008 2C8.73646 2 9.33341 2.59695 9.33341 3.33333Z" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/><path d="M14.6667 12.6667C14.6667 13.4031 14.0697 14 13.3333 14C12.597 14 12 13.4031 12 12.6667C12 11.9303 12.597 11.3334 13.3333 11.3334C14.0697 11.3334 14.6667 11.9303 14.6667 12.6667Z" stroke-linecap="round" stroke-linejoin="round" stroke="currentColor"/></svg>',
+  luteal: '<svg viewBox="0 0 16 16" fill="none"><path d="M9.59605 2.0006L9.43199 1.86081C8.60679 1.15756 7.39305 1.15756 6.56785 1.86081L6.40381 2.0006C5.97671 2.36457 5.44567 2.58454 4.88629 2.62918L4.67146 2.64632C3.59067 2.73256 2.73244 3.5908 2.64619 4.67158L2.62905 4.88642C2.58441 5.44579 2.36445 5.97683 2.00047 6.40394L1.86069 6.56797C1.15744 7.39318 1.15744 8.60691 1.86069 9.43211L2.00047 9.59618C2.36445 10.0232 2.58441 10.5543 2.62905 11.1136L2.64619 11.3285C2.73244 12.4093 3.59067 13.2675 4.67146 13.3538L4.88629 13.3709C5.44567 13.4156 5.97671 13.6355 6.40381 13.9995L6.56784 14.1393C7.39305 14.8425 8.60679 14.8425 9.43199 14.1393L9.59605 13.9995C10.0231 13.6355 10.5542 13.4156 11.1135 13.3709L11.3284 13.3538C12.4092 13.2675 13.2674 12.4093 13.3537 11.3285L13.3708 11.1136C13.4155 10.5543 13.6354 10.0232 13.9994 9.59618L14.1392 9.43211C14.8424 8.60691 14.8424 7.39318 14.1392 6.56796L13.9994 6.40394C13.6354 5.97683 13.4155 5.44579 13.3708 4.88642L13.3537 4.67158C13.2674 3.5908 12.4092 2.73256 11.3284 2.64632L11.1135 2.62918C10.5542 2.58454 10.0231 2.36457 9.59605 2.0006Z" stroke-linejoin="round" stroke="currentColor"/></svg>'
+};
+
+var D = null, tab = 'today', calY = null, calM = null, modal = null, confirmDel = null, busy = false, insightPhase = null, insightCat = null;
+var WD2 = ['Mo','Tu','We','Th','Fr','Sa','Su'];
+var CAL = {menstrual:'#F1A497', follicular:'#BB9F86', ovulatory:'#FFE55A', luteal:'#FFFBE5'};
+var BLOCK = {menstrual:'#F1A397', follicular:'#D6BAA1', ovulatory:'#F3E59B', luteal:'#D9D6AB'};
+
+/* ---------- 工具 ---------- */
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function rich(s){ return esc(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); }
+function parse(s){ var p = s.split('-').map(Number); return new Date(p[0], p[1]-1, p[2]); }
+function key(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2); }
+function slash(s){ return s.replace(/-/g,'/'); }
+function diffDays(a, b){ return Math.round((parse(b) - parse(a)) / 86400000); }
+function addDays(s, n){ var d = parse(s); d.setDate(d.getDate()+n); return key(d); }
+function phase(id){ for (var i=0;i<D.phases.length;i++) if (D.phases[i].id===id) return D.phases[i]; return {id:id,name:id,keywords:''}; }
+function toast(msg){ var t=$('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');}, 2200); }
+function greeting(){ var h = new Date().getHours(); return h < 5 ? 'good evening.' : h < 12 ? 'good morning.' : h < 18 ? 'good afternoon.' : 'good evening.'; }
+function lastPeriod(){ return D.periods[D.periods.length-1]; }
+function isOngoing(){ var l = lastPeriod(); return !!(l && !l.end && diffDays(l.start, D.today) >= 0 && diffDays(l.start, D.today) < 15); }
+
+/* ---------- 資料（Google 試算表 ← Apps Script API） ---------- */
+var API = 'https://script.google.com/macros/s/AKfycbwMnLFChR583NOtQ0FVsnh70bpWoBjRdPIkgGz3qdJvoomSpeC6pyCnJXwf-Xzs5YdC/exec';
+function store(k, v){ try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch(e) { return null; } }
+function getToken(){ return store('flo_token'); }
+function api(body){
+  var opts = body ? { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(body) } : {};
+  var url = body ? API : API + '?action=data&token=' + encodeURIComponent(getToken() || '');
+  return fetch(url, opts).then(function(r){ return r.json(); }).then(function(j){
+    if (!j.ok) { var e = new Error(j.error === 'unauthorized' ? '連線密碼不正確' : j.error); e.auth = j.error === 'unauthorized'; throw e; }
+    return j.data;
+  });
+}
+function setData(d){ D = d; document.body.classList.remove('locked'); try { store('flo_cache', JSON.stringify(d)); } catch(e) {} render(); }
+function load(){
+  if (!getToken()) return showSetup();
+  if (!D) { try { var c = store('flo_cache'); if (c) { D = JSON.parse(c); document.body.classList.remove('locked'); render(); } } catch(e) {} }
+  api(null).then(setData).catch(function(e){
+    if (e.auth) { store('flo_token', null); return showSetup('連線密碼不正確，請重新輸入'); }
+    if (D) toast('目前離線，顯示上次的資料');
+    else $('app').innerHTML = '<div class="loading">讀取失敗：'+esc(e.message)+'</div>';
+  });
+}
+function showSetup(msg){
+  D = null; document.body.classList.add('locked'); $('layer').innerHTML = '';
+  $('app').innerHTML = '<div class="card setup"><h2>連線設定</h2>'+
+    '<p>第一次使用，請貼上連線密碼。密碼在 Apps Script 執行 <b>setupApiToken</b> 後的「執行記錄」裡。</p>'+
+    (msg ? '<p class="err">'+esc(msg)+'</p>' : '')+
+    '<input id="tok" type="password" autocomplete="off" placeholder="連線密碼">'+
+    '<button class="cta" style="margin-top:8px;width:100%" onclick="saveToken()">連線</button></div>';
+}
+function saveToken(){
+  var v = ($('tok').value || '').trim(); if (!v) return;
+  store('flo_token', v); $('app').innerHTML = '<div class="loading">讀取中…</div>'; load();
+}
+function call(fn, args, okMsg){
+  if (busy) return; busy = true;
+  var act = {addPeriod:'add', updatePeriod:'update', deletePeriod:'delete'}[fn];
+  document.querySelectorAll('.cta,.go,.add').forEach(function(b){ b.disabled = true; });
+  api({token:getToken(), action:act, args:args}).then(function(d){
+    busy=false; modal=null; confirmDel=null; setData(d); if (okMsg) toast(okMsg);
+  }).catch(function(e){
+    busy=false; document.querySelectorAll('.cta,.go,.add').forEach(function(b){ b.disabled = false; });
+    if (e.auth) { store('flo_token', null); return showSetup('連線密碼不正確，請重新輸入'); }
+    toast(e.message || '連線失敗，請再試一次');
+  });
+}
+document.addEventListener('visibilitychange', function(){ if (!document.hidden && getToken() && D) load(); });
+
+/* ---------- 1. 今日狀態 ---------- */
+function renderToday(){
+  var m = D.model, s = m.stats, T = m.today, td = parse(D.today);
+  var h = '<div class="header">'+greeting()+'</div><div class="today">';
+  h += '<div class="week">';
+  for (var i=-3;i<=3;i++){
+    var k = addDays(D.today, i), info = m.days[k], dd = parse(k);
+    var bg = (k !== D.today && info && info.p === 'menstrual') ? CAL.menstrual : 'var(--card)';
+    h += '<div class="day'+(k===D.today?' on':'')+'" style="background:'+bg+'"><span class="w">'+WD2[(dd.getDay()+6)%7]+'</span><span class="n">'+dd.getDate()+'</span></div>';
+  }
+  h += '</div>';
+
+  if (!T) {
+    h += '<div class="card state"><div><div class="lab">還沒有月經紀錄</div>'+
+         '<p style="margin-top:12px;font-size:14px;line-height:1.7;color:var(--text)">月經來的那天按下方按鈕，過去的紀錄可以到「生理月曆」補登。</p></div></div>';
+    return h + '</div>' + actionButton();
+  }
+  var p = phase(T.phase);
+  var left = T.daysLeft !== null ? '這個階段還剩<b>'+T.daysLeft+'</b>天' : '等待月經來潮';
+  var tags = String(p.keywords||'').split(/[・、,，\s]+/).filter(Boolean).map(function(w){ return '<span>'+esc(w)+'</span>'; }).join('');
+  h += '<div class="card state"><div><div class="lab">目前正在</div><div class="row">'+
+       '<div class="name">'+esc(p.name)+'<i>'+(PHASE_ICON[T.phase]||'')+'</i></div><div class="left">'+left+'</div></div></div>'+
+       (tags ? '<div class="tags">'+tags+'</div>' : '')+'</div>';
+
+  var lab = '月經預測倒數', num = s.daysToNext, cls = '';
+  if (isOngoing()) { lab = '月經來了'; num = diffDays(lastPeriod().start, D.today) + 1; cls = ' came'; }
+  else if (s.lateDays === 0) { num = 0; }
+  else if (s.lateDays !== null) { lab = '月經延遲了'; num = s.lateDays; cls = ' late'; }
+  h += '<div class="card count'+cls+'"><div class="clab">'+lab+'</div><div class="big"><div class="num">'+num+'</div>'+
+       '<div class="unit">Days</div><div class="bird">'+ICON.birdSit+'</div></div></div>';
+  return h + '</div>' + actionButton();
+}
+function actionButton(){
+  var l = lastPeriod();
+  if (isOngoing()) return '<button class="cta ebb" onclick="endToday()"><i>'+ICON.ebb+'</i>月經退潮</button>';
+  if (l && l.start === D.today) return '<div class="done">今天已記錄月經來潮</div>';
+  return '<button class="cta" onclick="startToday()"><i>'+ICON.wave+'</i>月經來潮</button>';
+}
+
+/* ---------- 2. 生理月曆 ---------- */
+function renderCalendar(){
+  if (calY === null) { var t = parse(D.today); calY = t.getFullYear(); calM = t.getMonth(); }
+  var s = D.model.stats, first = new Date(calY, calM, 1), days = new Date(calY, calM+1, 0).getDate();
+  var h = '<div class="cal-head"><button onclick="moveMonth(-1)" aria-label="上個月">'+ICON.arrowL+'</button>'+
+          '<b>'+calY+' / '+(calM+1)+'</b><button onclick="moveMonth(1)" aria-label="下個月">'+ICON.arrowR+'</button></div>';
+  h += '<div class="grid">';
+  WD2.forEach(function(w){ h += '<div class="wd">'+w+'</div>'; });
+  for (var i=0;i<(first.getDay()+6)%7;i++) h += '<div class="blank"></div>';
+  for (var d=1; d<=days; d++){
+    var k = key(new Date(calY, calM, d)), info = D.model.days[k];
+    h += '<div class="c'+(k===D.today?' on':'')+'" style="background:'+((k===D.today || !info) ? 'var(--card)' : CAL[info.p])+'">'+d+'</div>';
+  }
+  h += '</div><div class="cal-legend">'+['menstrual','follicular','ovulatory','luteal'].map(function(id){
+    return '<span><b style="background:'+CAL[id]+';'+(id==='luteal'?'box-shadow:inset 0 0 0 1px rgba(87,44,52,.15)':'opacity:.75')+'"></b>'+esc(phase(id).name)+'</span>';
+  }).join('')+'</div><div class="divider">'+ICON.divider+'</div><h2 class="sec-title">我的週期平均</h2>';
+  h += '<div class="stats"><div class="card stat"><i>'+ICON.moon+'</i><b>'+s.avgCycle+'</b><small>平均週期 ( 天 )</small></div>'+
+       '<div class="card stat"><i>'+ICON.drop+'</i><b>'+s.avgPeriod+'</b><small>平均月經期 ( 天 )</small></div></div>';
+
+  var since = addDays(D.today, -183);
+  var recent = D.periods.filter(function(p){ return p.start >= since; }).reverse();
+  h += '<div class="hist"><h2>近六個月紀錄</h2><button class="add" onclick="openModal(null)"><i>'+ICON.plus+'</i>新增月經紀錄</button><div class="recs">';
+  if (!recent.length) h += '<p class="empty" style="text-align:center">近六個月還沒有紀錄</p>';
+  recent.forEach(function(p){
+    var len = p.end ? (diffDays(p.start, p.end)+1) : null;
+    h += '<div class="rec" onclick="openModal(\''+p.id+'\')"><div>'+
+      '<div class="t"><i>'+ICON.wave+'</i><span>月經期</span>'+(len ? '<b>'+len+'</b><span>天</span>' : '<span>進行中</span>')+'</div>'+
+      '<div class="d">'+slash(p.start)+'<i>'+ICON.tildeRec+'</i>'+(p.end ? slash(p.end) : '')+'</div>'+
+      (p.note ? '<div class="note">'+esc(p.note)+'</div>' : '')+'</div>'+
+      '<button class="x'+(confirmDel===p.id?' confirm':'')+'" onclick="event.stopPropagation();del(\''+p.id+'\')" aria-label="刪除">'+
+      (confirmDel===p.id ? '刪除？' : ICON.x)+'</button></div>';
+  });
+  return h + '</div></div>';
+}
+function moveMonth(n){ calM += n; if (calM<0){calM=11;calY--;} if (calM>11){calM=0;calY++;} render(); }
+
+/* ---------- 新增／編輯 ---------- */
+function openModal(id){ modal = {id:id}; confirmDel = null; render(); }
+function closeModal(){
+  var o = document.querySelector('.overlay');
+  if (!o || o.classList.contains('out')) { modal = null; render(); return; }
+  o.classList.add('out');
+  setTimeout(function(){ modal = null; render(); }, 250);
+}
+function dateField(id, v){
+  return '<div class="field'+(v?' has':'')+'"><input type="date" id="'+id+'" value="'+(v||'')+'" oninput="this.parentNode.classList.toggle(\'has\', !!this.value)">'+
+         '<span class="ph">年 ／ 月 ／ 日</span><span class="ic">'+ICON.calField+'</span></div>';
+}
+function renderModal(){
+  if (!modal) return '';
+  var e = modal.id ? D.periods.filter(function(p){ return p.id===modal.id; })[0] : null;
+  return '<div class="overlay" onclick="if(event.target===this)closeModal()"><div class="sheet"><button class="close" onclick="closeModal()" aria-label="關閉">'+ICON.x+'</button><div class="form">'+
+    '<h3>'+(e ? '編輯月經紀錄' : '新增月經紀錄')+'</h3><div class="fields">'+
+    '<div><label>開始日</label>'+dateField('f-start', e && e.start)+'</div>'+
+    '<div><label>結束日 ( 可留空 )</label>'+dateField('f-end', e && e.end)+'</div>'+
+    '<div><label>備註</label><div class="field text"><input type="text" id="f-note" value="'+(e?esc(e.note):'')+'" placeholder="例如：血量較大"></div></div>'+
+    '</div></div><button class="go" onclick="save()"><i>'+ICON.plus+'</i>'+(e ? '儲存' : '新增')+'</button></div></div>';
+}
+
+/* ---------- 3. 週期洞察 ---------- */
+function phaseRanges(){
+  var st = D.settings, L = D.model.stats.avgCycle, P = Math.min(D.model.stats.avgPeriod, L);
+  var O = L - st.luteal_length, w = st.ovulation_window;
+  return [
+    {id:'menstrual',  a:1,                    b:P},
+    {id:'follicular', a:P+1,                  b:O-w-1},
+    {id:'ovulatory',  a:Math.max(P+1,O-w),    b:Math.min(O+w,L)},
+    {id:'luteal',     a:Math.max(P+1,O+w+1),  b:L}
+  ].filter(function(x){ return x.a <= x.b; });
+}
+function gauss(x, mu, sd){ return Math.exp(-((x-mu)*(x-mu))/(2*sd*sd)); }
+function renderInsight(){
+  var cur = D.model.today ? D.model.today.phase : null;
+  if (!insightPhase) insightPhase = cur || 'menstrual';
+  if (!insightCat) insightCat = D.categories[0].id;
+  var R = phaseRanges(), L = D.model.stats.avgCycle, O = L - D.settings.luteal_length;
+  var W = 326, gap = 8, MIN = 56, usable = W - gap*(R.length-1);
+  // 寬度依天數比例，最窄 56px 讓三個字放得下
+  var wsum = 0; R.forEach(function(r){ r.len = r.b - r.a + 1; wsum += r.len; });
+  R.forEach(function(r){ r.w = Math.max(MIN, usable * r.len / wsum); });
+  var tot = R.reduce(function(a,r){return a+r.w;},0), shrink = (tot - usable);
+  var big = R.filter(function(r){ return r.w > MIN; }), bigSum = big.reduce(function(a,r){return a+r.w-MIN;},0);
+  big.forEach(function(r){ r.w -= shrink * (r.w-MIN) / bigSum; });
+  var x = 0; R.forEach(function(r){ r.x = x; x += r.w + gap; });
+
+  var h = '<div class="header">menstrual cycle.</div><div class="card chart"><div class="blocks">';
+  R.forEach(function(r){
+    var p = phase(r.id);
+    h += '<div class="blk'+(r.id===insightPhase?' on':'')+'" style="width:'+r.w+'px;flex:none;background:'+BLOCK[r.id]+'" onclick="insightPhase=\''+r.id+'\';render()">'+
+         esc(p.name)+'<i>'+(PHASE_ICON[r.id]||'')+'</i></div>';
+  });
+  // 荷爾蒙示意曲線
+  var H = 176;
+  function X(day){ for (var i=0;i<R.length;i++){ var r=R[i]; if (day <= r.b || i===R.length-1) return r.x + Math.max(0,Math.min(1,(day-(r.a-1))/r.len))*r.w; } }
+  function Y(v){ return H - 12 - v*(H-76); }
+  function path(f){ var d=''; for (var t=0;t<=L;t+=0.25){ d += (t?'L':'M')+X(t).toFixed(1)+' '+Y(f(t)).toFixed(1); } return d; }
+  var e = function(t){ return 0.12 + 0.78*gauss(t,O-1.5,2.8) + 0.38*gauss(t,O+7,3.4); };
+  var pg = function(t){ return 0.05 + 0.72*gauss(t,O+7,3.2); };
+  var lh = function(t){ return 0.06 + 0.88*gauss(t,O-0.3,0.75); };
+  h += '<svg class="curves" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><g fill="none" stroke="#572C34" stroke-linecap="round" stroke-width="1.5" opacity=".75">'+
+       '<path d="'+path(e)+'" stroke-dasharray="2.1 4.25 4.25 4.25"/><path d="'+path(pg)+'" stroke-dasharray="1.4 2.8 2.8 2.8"/><path d="'+path(lh)+'"/></g></svg>';
+  h += '</div><div class="legend"><span>'+ICON.legE+'雌激素</span><span>'+ICON.legP+'黃體素</span><span>'+ICON.legL+'黃體生成素 LH</span></div></div>';
+
+  var p = phase(insightPhase), rg = R.filter(function(r){ return r.id===insightPhase; })[0];
+  h += '<div class="card info">'+(insightPhase===cur?'<span class="now">現階段</span>':'')+'<div class="top"><h2>'+esc(p.name)+'</h2>'+
+       (rg ? '<div class="range">第 <b>'+rg.a+'</b> 天<i>'+ICON.tilde+'</i>第 <b>'+rg.b+'</b> 天</div>' : '')+'</div>';
+  h += '<div class="tabs">'+D.categories.map(function(c){
+    return '<button class="tab'+(c.id===insightCat?' on':'')+'" onclick="insightCat=\''+c.id+'\';render()"><i>'+(ICON[c.id]||'')+'</i><span>'+esc(c.name)+'</span></button>';
+  }).join('')+'</div>';
+  var list = D.tips.filter(function(t){ return t.phase===insightPhase && t.category===insightCat; });
+  h += '<div class="body">'+(list.length ? blocksHtml(list) : '<p>這個分類還沒有內容，可以在試算表的 tips 分頁新增。</p>')+'</div>';
+  h += '<div class="bird">'+ICON.birdStand+'</div></div>';
+  h += '<details class="memo"><summary>使用提醒</summary><ul>'+
+    '<li>週期確實伴隨荷爾蒙變化，但把創造力、溝通力、工作效率直接對應到特定階段，目前仍缺乏充分證據。</li>'+
+    '<li>經前症狀明顯影響生活時，可以尋求婦產科評估。</li>'+
+    '<li>階段依平均值推算，預測的排卵日不能作為避孕依據。</li>'+
+    '<li>不必為了配合週期勉強自己，依實際的體力、情緒和需求彈性調整就好。</li></ul></details>';
+  return h;
+}
+function blocksHtml(list){
+  var h = '', inList = false;
+  list.forEach(function(t){
+    if (t.type === 'bullet') { if (!inList) { h += '<ul>'; inList = true; } h += '<li>'+rich(t.content)+'</li>'; return; }
+    if (inList) { h += '</ul>'; inList = false; }
+    if (t.type === 'gap') h += '<div class="gap"></div>';
+    else if (t.type === 'subhead') h += '<p><strong>'+esc(t.content)+'</strong></p>';
+    else h += '<p>'+rich(t.content)+'</p>';
+  });
+  if (inList) h += '</ul>';
+  return h;
+}
+
+/* ---------- 紀錄動作 ---------- */
+function startToday(){ call('addPeriod', [D.today, '', ''], '已記錄月經來潮'); }
+function endToday(){ var l = lastPeriod(); call('updatePeriod', [l.id, l.start, D.today, l.note], '已記錄月經退潮'); }
+function save(){
+  var s = $('f-start').value, e = $('f-end').value, n = $('f-note').value;
+  if (!s) { toast('請填寫開始日'); return; }
+  if (modal && modal.id) call('updatePeriod', [modal.id, s, e, n], '已儲存');
+  else call('addPeriod', [s, e, n], '已新增');
+}
+function del(id){
+  if (confirmDel !== id) { confirmDel = id; render(); return; }
+  call('deletePeriod', [id], '已刪除');
+}
+
+/* ---------- 切換分頁 ---------- */
+var NAV = {today:'今日狀態', calendar:'生理月曆', insight:'週期洞察'};
+function go(t){ tab = t; modal = null; confirmDel = null; render(); window.scrollTo(0,0); }
+var navTab = null;
+function renderNav(){
+  if (navTab === tab) return;
+  var order = ['today','calendar','insight'];
+  document.querySelectorAll('nav button').forEach(function(b){
+    if (!b.innerHTML) b.innerHTML = '<i>'+ICON[b.dataset.tab]+'</i>'+NAV[b.dataset.tab];
+    b.classList.toggle('on', b.dataset.tab===tab);
+  });
+  document.querySelector('nav .pill').style.transform = 'translateX('+(order.indexOf(tab)*100)+'%)';
+  if (navTab !== null && D) { var a = $('app'); a.classList.remove('enter'); void a.offsetWidth; a.classList.add('enter'); }
+  navTab = tab;
+}
+function render(){
+  renderNav();
+  if (!D) return;
+  $('app').innerHTML = {today:renderToday, calendar:renderCalendar, insight:renderInsight}[tab]();
+  $('layer').innerHTML = renderModal();
+}
+document.querySelectorAll('nav button').forEach(function(b){ b.onclick = function(){ go(b.dataset.tab); }; });
+render();
+load();
+</script>
+</body>
+</html>
