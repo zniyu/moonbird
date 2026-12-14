@@ -40,6 +40,26 @@
   .card{background:var(--card);border-radius:24px}
   .header + .today{margin-top:16px}
   .loading{text-align:center;color:var(--olive);padding:80px 20px;font-size:14px;letter-spacing:.1em}
+  /* 讀取動畫：小鳥在浪上輕輕起伏 */
+  .loader{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:28vh;color:var(--wine)}
+  .loader .lb{width:84px;height:78px;animation:bob 1.6s ease-in-out infinite;transform-origin:60% 90%}
+  .loader .lb svg{width:100%;height:100%}
+  .loader .lw{width:120px;height:14px;overflow:hidden;color:var(--olive)}
+  .loader .lw svg{width:240px;height:14px;animation:flow 1.6s linear infinite}
+  .loader p{margin-top:10px;font-size:13px;letter-spacing:2px;color:var(--olive)}
+  .loader p i{display:inline-block;animation:dot 1.2s infinite;font-style:normal}
+  .loader p i:nth-child(2){animation-delay:.2s} .loader p i:nth-child(3){animation-delay:.4s}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-6px) rotate(-3deg)}60%{transform:translateY(1px) rotate(1deg)}}
+  @keyframes flow{from{transform:translateX(0)}to{transform:translateX(-40px)}}
+  @keyframes dot{0%,60%,100%{opacity:.2}30%{opacity:1}}
+  /* 同步中小膠囊 */
+  #sync{position:fixed;z-index:25;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-40px);opacity:0;
+        display:flex;align-items:center;gap:8px;padding:6px 14px 6px 10px;border-radius:500px;background:var(--card);color:var(--olive);
+        font-size:12px;letter-spacing:1.2px;box-shadow:0 2px 10px rgba(87,44,52,.08);transition:transform .35s cubic-bezier(.34,1.36,.5,1),opacity .25s;pointer-events:none}
+  #sync.show{transform:translate(-50%,0);opacity:1}
+  #sync .sw{width:28px;height:10px;overflow:hidden}
+  #sync .sw svg{width:68px;height:10px;animation:flow 1.2s linear infinite}
+  @media (prefers-reduced-motion: reduce){ .loader .lb,.loader .lw svg,#sync .sw svg,.loader p i{animation:none} }
 
   /* ---------- 今日狀態 ---------- */
   .today{display:flex;flex-direction:column;align-items:center;gap:16px}
@@ -206,7 +226,8 @@
 </style>
 </head>
 <body>
-<main id="app"><div class="loading">讀取中…</div></main>
+<main id="app"></main>
+<div id="sync"></div>
 <div id="layer"></div>
 <div class="fade"></div>
 <nav>
@@ -286,14 +307,35 @@ function api(body){
     return j.data;
   });
 }
-function setData(d){ D = d; document.body.classList.remove('locked'); try { store('flo_cache', JSON.stringify(d)); } catch(e) {} render(); }
+function waveSvg(w, h, amp, period){
+  var d = 'M0 '+(h/2), x = 0;
+  while (x < w) { d += ' q '+(period/4)+' '+(-amp)+' '+(period/2)+' 0 t '+(period/2)+' 0'; x += period; }
+  return '<svg viewBox="0 0 '+w+' '+h+'" fill="none"><path d="'+d+'" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+}
+function loaderHtml(msg){
+  return '<div class="loader"><div class="lb">'+ICON.birdSit+'</div><div class="lw">'+waveSvg(240, 14, 5, 40)+'</div>'+
+         '<p>'+esc(msg || '讀取中')+'<i>.</i><i>.</i><i>.</i></p></div>';
+}
+var syncN = 0;
+function syncing(on){
+  syncN = Math.max(0, syncN + (on ? 1 : -1));
+  var el = $('sync');
+  if (!el.innerHTML) el.innerHTML = '<div class="sw">'+waveSvg(68, 10, 3, 20)+'</div>同步中';
+  el.classList.toggle('show', syncN > 0);
+}
+function persist(){ try { store('flo_cache', JSON.stringify(D)); } catch(e) {} }
+function setData(d){ D = d; document.body.classList.remove('locked'); persist(); if (!modal) render(); }
 function load(){
   if (!getToken()) return showSetup();
+  if (busy) return;
   if (!D) { try { var c = store('flo_cache'); if (c) { D = JSON.parse(c); document.body.classList.remove('locked'); render(); } } catch(e) {} }
-  api(null).then(setData).catch(function(e){
+  if (!D) $('app').innerHTML = loaderHtml();
+  var bg = !!D; if (bg) syncing(true);
+  api(null).then(function(d){ if (bg) syncing(false); if (!busy) setData(d); }).catch(function(e){
+    if (bg) syncing(false);
     if (e.auth) { store('flo_token', null); return showSetup('連線密碼不正確，請重新輸入'); }
     if (D) toast('目前離線，顯示上次的資料');
-    else $('app').innerHTML = '<div class="loading">讀取失敗：'+esc(e.message)+'</div>';
+    else $('app').innerHTML = '<div class="loading">讀取失敗：'+esc(e.message)+'<br><br><button class="add" style="margin:0 auto" onclick="load()">重新讀取</button></div>';
   });
 }
 function showSetup(msg){
@@ -306,18 +348,176 @@ function showSetup(msg){
 }
 function saveToken(){
   var v = ($('tok').value || '').trim(); if (!v) return;
-  store('flo_token', v); $('app').innerHTML = '<div class="loading">讀取中…</div>'; load();
+  store('flo_token', v); $('app').innerHTML = loaderHtml('連線中'); load();
+}
+
+/* ---------- 先在手機上算好畫面，再背景存回試算表 ---------- */
+var DAY_MS = 86400000;
+function pad_(n) { return (n < 10 ? '0' : '') + n; }
+
+function toDay_(s) {
+  const p = String(s).split('-').map(Number);
+  return Math.round(Date.UTC(p[0], p[1] - 1, p[2]) / DAY_MS);
+}
+function toDay_(s) {
+  const p = String(s).split('-').map(Number);
+  return Math.round(Date.UTC(p[0], p[1] - 1, p[2]) / DAY_MS);
+}
+function fromDay_(n) {
+  const d = new Date(n * DAY_MS);
+  return d.getUTCFullYear() + '-' + pad_(d.getUTCMonth() + 1) + '-' + pad_(d.getUTCDate());
+}
+function avg_(arr) { return arr.reduce((a, b) => a + b, 0) / arr.length; }
+
+/* ========== 讀取試算表 ========== */
+
+function sheet_(name) {
+  const sh = SpreadsheetApp.getActive().getSheetByName(name);
+  if (!sh) throw new Error('找不到分頁：' + name);
+  return sh;
+}
+function segments_(c, S) {
+  const P = Math.min(c.periodLen, c.length);
+  const O = c.ovDay;
+  const w = S.ovulation_window;
+  const raw = [
+    ['menstrual', 1, P],
+    ['follicular', P + 1, O - w - 1],
+    ['ovulatory', Math.max(P + 1, O - w), Math.min(O + w, c.length)],
+    ['luteal', Math.max(P + 1, O + w + 1), c.length]
+  ];
+  return raw
+    .filter(x => x[1] <= x[2])
+    .map(x => ({ phase: x[0], from: c.start + x[1] - 1, to: c.start + x[2] - 1 }));
+}
+function computeModel_(periods, S, todayS) {
+  const t = toDay_(todayS);
+  const starts = periods.map(p => toDay_(p.start));
+
+  // 平均週期長度（排除異常值，取最近 N 次）
+  const gaps = [];
+  for (let i = 1; i < starts.length; i++) gaps.push(starts[i] - starts[i - 1]);
+  const validGaps = gaps
+    .filter(g => g >= S.min_cycle_length && g <= S.max_cycle_length)
+    .slice(-S.history_count);
+  const avgCycle = validGaps.length ? Math.round(avg_(validGaps)) : S.default_cycle_length;
+
+  // 平均經期天數
+  const lens = periods
+    .filter(p => p.end)
+    .map(p => toDay_(p.end) - toDay_(p.start) + 1)
+    .filter(l => l >= 1 && l <= 15)
+    .slice(-S.history_count);
+  const avgPeriod = lens.length ? Math.round(avg_(lens)) : S.default_period_length;
+
+  const stats = {
+    avgCycle: avgCycle, avgPeriod: avgPeriod,
+    cyclesUsed: validGaps.length, periodsUsed: lens.length,
+    lastStart: null, predictedNext: null, daysToNext: null, lateDays: null
+  };
+  if (!periods.length) return { stats: stats, today: null, days: {} };
+
+  // 建立已記錄的週期
+  const cycles = periods.map((p, i) => {
+    const start = starts[i];
+    const isLast = i === periods.length - 1;
+    const length = isLast ? avgCycle : starts[i + 1] - start;
+    const periodLen = p.end ? toDay_(p.end) - start + 1 : avgPeriod;
+    const baseLen = isLast ? avgCycle : length;
+    return { start: start, length: length, periodLen: periodLen, ovDay: baseLen - S.luteal_length, actual: true };
+  });
+
+  // 目前週期：判斷經期是否已超過預測日
+  const last = cycles[cycles.length - 1];
+  const predictedNext = last.start + avgCycle;
+  stats.lastStart = fromDay_(last.start);
+  stats.predictedNext = fromDay_(predictedNext);
+  if (t < predictedNext) {
+    stats.daysToNext = predictedNext - t;
+  } else {
+    stats.lateDays = t - predictedNext;
+    last.length = t - last.start + 1; // 黃體期延長到今天
+  }
+
+  // 往後預測週期
+  const rangeEnd = t + 220;
+  let nextStart = last.start + last.length;
+  while (nextStart <= rangeEnd) {
+    cycles.push({
+      start: nextStart, length: avgCycle, periodLen: avgPeriod,
+      ovDay: avgCycle - S.luteal_length, actual: false
+    });
+    nextStart += avgCycle;
+  }
+
+  // 每天的階段對照表
+  const rangeStart = Math.max(starts[0], t - 400);
+  const days = {};
+  let todayInfo = null;
+  cycles.forEach(c => {
+    const segs = segments_(c, S);
+    segs.forEach((seg, si) => {
+      for (let d = Math.max(seg.from, rangeStart); d <= Math.min(seg.to, rangeEnd); d++) {
+        days[fromDay_(d)] = { p: seg.phase, n: d - c.start + 1, f: d > t ? 1 : 0 };
+      }
+      if (t >= seg.from && t <= seg.to) {
+        const lateNow = stats.lateDays !== null && c === last;
+        const nextSeg = segs[si + 1];
+        todayInfo = {
+          day: t - c.start + 1,
+          phase: seg.phase,
+          daysLeft: lateNow ? null : seg.to - t + 1,
+          nextPhase: nextSeg ? nextSeg.phase : 'menstrual',
+          nextPhaseDate: lateNow ? null : fromDay_(seg.to + 1)
+        };
+      }
+    });
+  });
+
+  return { stats: stats, today: todayInfo, days: days };
+}
+function sortPeriods(){ D.periods.sort(function(a, b){ return toDay_(a.start) - toDay_(b.start); }); }
+function localApply(fn, args){
+  var P = D.periods, i, s, e;
+  if (fn === 'deletePeriod') {
+    i = P.findIndex(function(p){ return p.id === args[0]; });
+    if (i < 0) return '找不到這筆紀錄';
+    P.splice(i, 1);
+  } else {
+    s = args[fn === 'addPeriod' ? 0 : 1]; e = args[fn === 'addPeriod' ? 1 : 2];
+    if (!s) return '請填寫開始日';
+    if (e && e < s) return '結束日不能早於開始日';
+    var id = fn === 'addPeriod' ? null : args[0];
+    if (P.some(function(p){ return p.start === s && p.id !== id; })) return '這一天已經有紀錄了';
+    if (fn === 'addPeriod') P.push({ id: 'tmp', start: s, end: e || '', note: args[2] || '' });
+    else {
+      var p = P.filter(function(x){ return x.id === id; })[0];
+      if (!p) return '找不到這筆紀錄';
+      p.start = s; p.end = e || ''; p.note = args[3] || '';
+    }
+  }
+  sortPeriods();
+  D.model = computeModel_(D.periods, D.settings, D.today);
+  return null;
 }
 function call(fn, args, okMsg){
-  if (busy) return; busy = true;
+  if (busy) { toast('上一筆還在同步，請稍候'); return; }
+  var snap = JSON.stringify({ periods: D.periods, model: D.model });
+  var err = localApply(fn, args);
+  if (err) { toast(err); return; }
+  busy = true; confirmDel = null;
+  if (modal) closeModal(); else render();
+  if (okMsg) toast(okMsg);
+  syncing(true);
   var act = {addPeriod:'add', updatePeriod:'update', deletePeriod:'delete'}[fn];
-  document.querySelectorAll('.cta,.go,.add').forEach(function(b){ b.disabled = true; });
   api({token:getToken(), action:act, args:args}).then(function(d){
-    busy=false; modal=null; confirmDel=null; setData(d); if (okMsg) toast(okMsg);
+    busy = false; syncing(false);
+    Object.assign(D, d); persist(); if (!modal) render();
   }).catch(function(e){
-    busy=false; document.querySelectorAll('.cta,.go,.add').forEach(function(b){ b.disabled = false; });
+    busy = false; syncing(false);
     if (e.auth) { store('flo_token', null); return showSetup('連線密碼不正確，請重新輸入'); }
-    toast(e.message || '連線失敗，請再試一次');
+    var o = JSON.parse(snap); D.periods = o.periods; D.model = o.model; if (!modal) render();
+    toast('沒有存成功：' + (e.message || '連線失敗') + '，請再試一次');
   });
 }
 document.addEventListener('visibilitychange', function(){ if (!document.hidden && getToken() && D) load(); });
