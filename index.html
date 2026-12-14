@@ -287,6 +287,7 @@ var D = null, tab = 'today', calY = null, calM = null, modal = null, confirmDel 
 var WD2 = ['Mo','Tu','We','Th','Fr','Sa','Su'];
 var CAL = {menstrual:'#F1A497', follicular:'#BB9F86', ovulatory:'#FFE55A', luteal:'#FFFBE5'};
 var BLOCK = {menstrual:'#F1A397', follicular:'#D6BAA1', ovulatory:'#F3E59B', luteal:'#D9D6AB'};
+var TABC = {menstrual:'#FAC6B3', follicular:'#E9CFB7', ovulatory:'#F3E59B', luteal:'#D9D6AB'};
 
 /* ---------- 工具 ---------- */
 function $(id){ return document.getElementById(id); }
@@ -693,7 +694,7 @@ function renderInsight(){
   h += '<div class="card info">'+(insightPhase===cur?'<span class="now">現階段</span>':'')+'<div class="top"><h2>'+esc(p.name)+'</h2>'+
        (rg ? '<div class="range">第 <b>'+rg.a+'</b> 天<i>'+ICON.tilde+'</i>第 <b>'+rg.b+'</b> 天</div>' : '')+'</div>';
   h += '<div class="tabs">'+D.categories.map(function(c){
-    return '<button class="tab'+(c.id===insightCat?' on':'')+'" style="background:'+BLOCK[insightPhase]+'" onclick="insightCat=\''+c.id+'\';render()"><i>'+(ICON[c.id]||'')+'</i><span>'+esc(c.name)+'</span></button>';
+    return '<button class="tab'+(c.id===insightCat?' on':'')+'" style="background:'+TABC[insightPhase]+'" onclick="insightCat=\''+c.id+'\';render()"><i>'+(ICON[c.id]||'')+'</i><span>'+esc(c.name)+'</span></button>';
   }).join('')+'</div>';
   var list = D.tips.filter(function(t){ return t.phase===insightPhase && t.category===insightCat; });
   h += '<div class="body">'+(list.length ? blocksHtml(list) : '<p>這個分類還沒有內容，可以在試算表的 tips 分頁新增。</p>')+'</div>';
