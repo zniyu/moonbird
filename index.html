@@ -615,7 +615,7 @@ function renderCalendar(){
   }
   h += '</div><div class="cal-legend">'+['menstrual','follicular','ovulatory','luteal'].map(function(id){
     return '<span><b style="background:'+CAL[id]+';'+(id==='luteal'?'box-shadow:inset 0 0 0 1px rgba(87,44,52,.15)':'opacity:.75')+'"></b>'+esc(phase(id).name)+'</span>';
-  }).join('')+'</div><div class="divider">'+ICON.divider+'<i class="fly">'+FLY_BIRD+'</i></div><h2 class="sec-title">週期統計數據</h2>';
+  }).join('')+'</div><div class="divider">'+ICON.divider+'<i class="fly">'+FLY_BIRD+'</i></div><h2 class="sec-title">我的週期平均</h2>';
   h += '<div class="stats"><div class="card stat"><i>'+ICON.moon+'</i><b>'+s.avgCycle+'</b><small>平均週期 ( 天 )</small></div>'+
        '<div class="card stat"><i>'+ICON.drop+'</i><b>'+s.avgPeriod+'</b><small>平均月經期 ( 天 )</small></div></div>';
 
