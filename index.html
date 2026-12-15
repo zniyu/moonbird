@@ -96,6 +96,10 @@
   .count .num{font-family:var(--num);font-size:64px;line-height:1.2;letter-spacing:1.28px;color:var(--text)}
   .count .unit{flex:1;padding:16px 0;font-size:16px;color:var(--text)}
   .count .bird{width:105px;height:97px;flex:none;color:var(--olive)}
+  /* 小鳥眨眼：用身體同色的眼皮蓋住眼睛，大部分時間是張開的 */
+  .count .bird .lid{transform-box:fill-box;transform-origin:center;transform:scaleY(0);animation:blink 5s infinite}
+  @keyframes blink{0%,88%,100%{transform:scaleY(0)}90%,91%{transform:scaleY(1)}93%{transform:scaleY(0)}95%,96%{transform:scaleY(1)}98%{transform:scaleY(0)}}
+  @media (prefers-reduced-motion: reduce){ .count .bird .lid{animation:none} }
   .clab{font-weight:500;font-size:16px;letter-spacing:1.6px;color:var(--olive)}
   .count.came .clab,.count.came .bird{color:#E69689}
   .count.late .clab,.count.late .bird{color:#B89B7F}
@@ -590,7 +594,7 @@ function renderToday(){
   else if (s.lateDays === 0) { num = 0; }
   else if (s.lateDays !== null) { lab = '月經延遲了'; num = s.lateDays; cls = ' late'; }
   h += '<div class="card count'+cls+'"><div class="clab">'+lab+'</div><div class="big"><div class="num">'+num+'</div>'+
-       '<div class="unit">Days</div><div class="bird">'+ICON.birdSit+'</div></div></div>';
+       '<div class="unit">Days</div><div class="bird">'+ICON.birdSit.replace('</svg>', '<ellipse class="lid" cx="56.034" cy="32.751" rx="2.9" ry="2.9" fill="currentColor"/></svg>')+'</div></div></div>';
   return h + '</div>' + actionButton();
 }
 function actionButton(){
