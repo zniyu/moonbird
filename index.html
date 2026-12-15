@@ -116,7 +116,9 @@
            font-family:var(--num);font-weight:300;font-size:16px;background:var(--card);opacity:.4}
   .grid .c.on{opacity:1}
   .grid .blank{height:36px}
-  .divider{display:block;width:353px;height:48px;margin:0 auto}
+  .divider{display:block;position:relative;width:353px;height:48px;margin:0 auto}
+  .divider .fly{position:absolute;right:17px;top:18px;width:70px;height:63px;pointer-events:none}
+  .divider .fly svg{width:100%;height:100%;display:block}
   .cal-legend{display:flex;justify-content:center;gap:16px;margin-top:16px;font-size:12px;letter-spacing:1.2px;color:var(--wine)}
   .cal-legend span{display:flex;align-items:center;gap:6px}
   .cal-legend b{display:block;width:8px;height:8px;border-radius:50%}
@@ -293,6 +295,7 @@ var D = null, tab = 'today', calY = null, calM = null, modal = null, confirmDel 
 var WD2 = ['Mo','Tu','We','Th','Fr','Sa','Su'];
 var CAL = {menstrual:'#F1A497', follicular:'#BB9F86', ovulatory:'#FFE55A', luteal:'#FFFBE5'};
 var BLOCK = {menstrual:'#F1A397', follicular:'#D6BAA1', ovulatory:'#F3E59B', luteal:'#D9D6AB'};
+var FLY_BIRD = '<svg viewBox="100 96 265 240" fill="none"><path d="M156.3,225.25c-31.55,15.89-51.35,48.31-51.08,83.63l.16,20.51,27.11-14.26c8.05-4.23,17-6.43,26.08-6.43h64.27c57.08,0,103.35-46.27,103.35-103.35v-65.63l-169.89,85.53ZM151.84,278.16c0,4.1-3.33,7.42-7.42,7.42s-7.42-3.32-7.42-7.42,3.32-7.42,7.42-7.42,7.42,3.32,7.42,7.42Z" fill="#FFFBE5"/><path d="M170.81,200.7c-3.69,18.51,3.45,37.5,18.4,49.01l8.69,6.68,2.91-16.1c.87-4.78,2.88-9.27,5.87-13.09l21.14-27.05c18.77-24.03,14.52-58.72-9.51-77.5l-27.63-21.59-19.88,99.64ZM191.62,219.98c1.73,1.35,2.03,3.84.68,5.56s-3.84,2.03-5.56.68-2.03-3.84-.68-5.56,3.84-2.03,5.56-.68Z" fill="#FFFBE5"/><path d="M345.13,296.29l-.96,1.53c-.59.94-1.82,1.22-2.76.63s-1.22-1.82-.63-2.76l.96-1.53c3.65-5.82,1.88-13.52-3.94-17.16l-42.75-26.8c-.94-.59-1.22-1.82-.63-2.76s1.82-1.22,2.76-.63l42.75,26.8c7.69,4.82,10.02,14.99,5.2,22.68Z" fill="#FFFBE5"/><path d="M359.11,273.98l-.96,1.53c-.59.94-1.82,1.22-2.76.63s-1.22-1.82-.63-2.76l.96-1.53c3.65-5.82,1.88-13.52-3.94-17.16l-53.9-33.79c-.94-.59-1.22-1.82-.63-2.76s1.82-1.22,2.76-.63l53.9,33.79c7.69,4.82,10.02,14.99,5.2,22.68Z" fill="#FFFBE5"/></svg>';
 var TABC = {menstrual:'#FAC6B3', follicular:'#E9CFB7', ovulatory:'#F3E59B', luteal:'#D9D6AB'};
 
 /* ---------- 工具 ---------- */
@@ -612,7 +615,7 @@ function renderCalendar(){
   }
   h += '</div><div class="cal-legend">'+['menstrual','follicular','ovulatory','luteal'].map(function(id){
     return '<span><b style="background:'+CAL[id]+';'+(id==='luteal'?'box-shadow:inset 0 0 0 1px rgba(87,44,52,.15)':'opacity:.75')+'"></b>'+esc(phase(id).name)+'</span>';
-  }).join('')+'</div><div class="divider">'+ICON.divider+'</div><h2 class="sec-title">我的週期平均</h2>';
+  }).join('')+'</div><div class="divider">'+ICON.divider+'<i class="fly">'+FLY_BIRD+'</i></div><h2 class="sec-title">週期統計數據</h2>';
   h += '<div class="stats"><div class="card stat"><i>'+ICON.moon+'</i><b>'+s.avgCycle+'</b><small>平均週期 ( 天 )</small></div>'+
        '<div class="card stat"><i>'+ICON.drop+'</i><b>'+s.avgPeriod+'</b><small>平均月經期 ( 天 )</small></div></div>';
 
