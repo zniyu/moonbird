@@ -141,7 +141,14 @@
   .rec .d i{display:block;width:16px;height:16px}
   .rec .note{font-size:12px;color:rgba(87,44,52,.7);margin-top:2px}
   .rec .x{width:24px;height:24px;display:flex;flex:none}
-  .rec .x.confirm{width:auto;height:auto;padding:4px 10px;border-radius:500px;background:rgba(255,255,255,.6);color:var(--wine);font-size:12px;letter-spacing:1.2px}
+  .rec .x.confirm{position:relative;overflow:hidden;width:auto;height:auto;padding:5px 12px;border-radius:500px;background:var(--wine);color:#fff;font-size:12px;letter-spacing:1.2px;white-space:nowrap;
+                  transform-origin:right center;animation:delPop .38s cubic-bezier(.34,1.56,.5,1), delNudge .5s ease-in-out .38s}
+  .rec .x.confirm::after{content:'';position:absolute;left:0;bottom:0;height:2px;width:100%;background:rgba(255,255,255,.55);transform-origin:left;animation:delTimer 4s linear forwards}
+  .rec .x.confirm:active{transform:scale(.94)}
+  @keyframes delPop{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}
+  @keyframes delNudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}50%{transform:translateX(2px)}75%{transform:translateX(-1px)}}
+  @keyframes delTimer{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+  @media (prefers-reduced-motion: reduce){ .rec .x.confirm,.rec .x.confirm::after{animation:none} }
   .empty{font-size:13px;color:var(--olive);letter-spacing:1.2px}
 
   /* ---------- 新增／編輯 ---------- */
@@ -623,7 +630,7 @@ function renderCalendar(){
       '<div class="d">'+slash(p.start)+'<i>'+ICON.tildeRec+'</i>'+(p.end ? slash(p.end) : '')+'</div>'+
       (p.note ? '<div class="note">'+esc(p.note)+'</div>' : '')+'</div>'+
       '<button class="x'+(confirmDel===p.id?' confirm':'')+'" onclick="event.stopPropagation();del(\''+p.id+'\')" aria-label="刪除">'+
-      (confirmDel===p.id ? '刪除？' : ICON.x)+'</button></div>';
+      (confirmDel===p.id ? '確定刪除？' : ICON.x)+'</button></div>';
   });
   return h + '</div></div>';
 }
@@ -735,7 +742,13 @@ function save(){
   else call('addPeriod', [s, e, n], '已新增');
 }
 function del(id){
-  if (confirmDel !== id) { confirmDel = id; render(); return; }
+  if (confirmDel !== id) {
+    confirmDel = id; render();
+    clearTimeout(window.__delTimer);
+    window.__delTimer = setTimeout(function(){ if (confirmDel === id) { confirmDel = null; if (!modal) render(); } }, 4000);
+    return;
+  }
+  clearTimeout(window.__delTimer);
   call('deletePeriod', [id], '已刪除');
 }
 
