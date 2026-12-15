@@ -53,10 +53,12 @@
   @keyframes flow{from{transform:translateX(0)}to{transform:translateX(-40px)}}
   @keyframes dot{0%,60%,100%{opacity:.2}30%{opacity:1}}
   /* 載入中：整頁淡淡變暗，白色小鳥在中間原地旋轉 */
-  .mask{position:fixed;inset:0;z-index:35;background:rgba(80,64,97,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  .mask{position:fixed;inset:0;z-index:35;background:rgba(117,109,91,.5);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
         color:#fff;font-weight:500;font-size:16px;letter-spacing:1.6px;animation:fadeIn .25s ease}
   .mask .spin{width:56px;height:56px;display:flex;align-items:center;justify-content:center;animation:spin 1.6s cubic-bezier(.45,.05,.55,.95) infinite}
   .mask .spin svg{width:56px;height:56px}
+  .mask .dots i{display:inline-block;font-style:normal;animation:dot 1.2s infinite}
+  .mask .dots i:nth-child(2){animation-delay:.2s} .mask .dots i:nth-child(3){animation-delay:.4s}
   @keyframes spin{to{transform:rotate(360deg)}}
   /* 底部提示膠囊：同步中／已儲存／錯誤 */
   .note{position:fixed;z-index:40;left:50%;bottom:calc(132px + env(safe-area-inset-bottom));transform:translate(-50%,12px);opacity:0;
@@ -65,10 +67,10 @@
   .note.show{transform:translate(-50%,0);opacity:1}
   .note i{display:block;width:14px;height:14px;flex:none}
   .note i svg{width:100%;height:100%}
-  #sync{background:var(--card);color:var(--olive)}
-  #sync i{animation:hop .9s ease-in-out infinite}
+  #sync{background:#A5A26F;color:#FFFBE5}
+  #sync i{width:16px;height:15px;animation:hop .9s ease-in-out infinite}
   @keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-3px)}}
-  #toast.ok{background:var(--olive);color:var(--card)}
+  #toast.ok{background:#E69689;color:#FFFBE5}
   #toast.err{background:var(--wine);color:#fff}
   @media (prefers-reduced-motion: reduce){ .loader .lb,.loader .lw svg,.loader p i,.mask .spin,#sync i{animation:none} }
 
@@ -334,10 +336,14 @@ function waveSvg(w, h, amp, period){
   while (x < w) { d += ' q '+(period/4)+' '+(-amp)+' '+(period/2)+' 0 t '+(period/2)+' 0'; x += period; }
   return '<svg viewBox="0 0 '+w+' '+h+'" fill="none"><path d="'+d+'" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
 }
+/* 載入中的白色小鳥（loading_bird.svg，viewBox 裁成以小鳥為中心，旋轉時不會偏移） */
+var LOAD_BIRD = '<svg viewBox="22 18 65 66" fill="none"><path d="M56.8267 32.8971C53.0485 25.421 45.3401 20.7291 36.9421 20.7931L32.0654 20.831L35.456 27.2551C36.4618 29.1626 36.9849 31.2834 36.9849 33.435V48.6645C36.9849 62.1903 47.9864 73.1545 61.5583 73.1545H77.163L56.8267 32.8971ZM44.2463 31.8403C43.2715 31.8403 42.4821 31.0512 42.4821 30.082C42.4821 29.1128 43.2715 28.3238 44.2463 28.3238C45.2212 28.3238 46.0106 29.1105 46.0106 30.082C46.0106 31.0535 45.2212 31.8403 44.2463 31.8403Z" fill="white"/><path d="M49.3988 82.2588H48.9685C48.7069 82.2588 48.4929 82.0455 48.4929 81.7848C48.4929 81.5242 48.7069 81.3109 48.9685 81.3109H49.3988C51.0323 81.3109 52.359 79.9863 52.359 78.3608V66.4061C52.359 66.1454 52.573 65.9321 52.8346 65.9321C53.0961 65.9321 53.3101 66.1454 53.3101 66.4061V78.3608C53.3101 80.51 51.5554 82.2588 49.3988 82.2588Z" fill="white"/><path d="M55.6593 82.2585H55.229C54.9674 82.2585 54.7534 82.0453 54.7534 81.7846C54.7534 81.5239 54.9674 81.3107 55.229 81.3107H55.6593C57.2928 81.3107 58.6195 79.9861 58.6195 78.3605V63.2874C58.6195 63.0267 58.8335 62.8135 59.0951 62.8135C59.3566 62.8135 59.5706 63.0267 59.5706 63.2874V78.3605C59.5706 80.5098 57.8159 82.2585 55.6593 82.2585Z" fill="white"/></svg>';
+/* 同步中的小鳥（同步中_bird.svg） */
+var SYNC_BIRD = '<svg viewBox="0 0 24 22" fill="none"><path d="M12.8273 5.63844C11.7071 3.42985 9.42152 2.04379 6.93152 2.06269L5.4856 2.07389L6.4909 3.97167C6.78911 4.5352 6.94421 5.16172 6.94421 5.79735V10.2964C6.94421 14.2922 10.2062 17.5312 14.2302 17.5312H18.857L12.8273 5.63844ZM9.09723 5.32623C8.80818 5.32623 8.57413 5.09312 8.57413 4.80681C8.57413 4.5205 8.80818 4.28739 9.09723 4.28739C9.38627 4.28739 9.62033 4.5198 9.62033 4.80681C9.62033 5.09382 9.38627 5.32623 9.09723 5.32623Z" fill="#FFFBE5"/><path d="M10.5435 20.2812H10.421C10.3466 20.2812 10.2856 20.2184 10.2856 20.1416C10.2856 20.0647 10.3466 20.0019 10.421 20.0019H10.5435C11.0086 20.0019 11.3863 19.6114 11.3863 19.1323V15.6084C11.3863 15.5316 11.4472 15.4688 11.5217 15.4688C11.5962 15.4688 11.6571 15.5316 11.6571 15.6084V19.1323C11.6571 19.7658 11.1575 20.2812 10.5435 20.2812Z" fill="#FFFBE5" stroke-width="0.5" stroke="#FFFBE5"/><path d="M12.6007 20.2812H12.4782C12.4037 20.2812 12.3428 20.2172 12.3428 20.1388C12.3428 20.0605 12.4037 19.9964 12.4782 19.9964H12.6007C13.0657 19.9964 13.4434 19.5983 13.4434 19.1098V14.5799C13.4434 14.5016 13.5044 14.4375 13.5788 14.4375C13.6533 14.4375 13.7142 14.5016 13.7142 14.5799V19.1098C13.7142 19.7557 13.2146 20.2812 12.6007 20.2812Z" fill="#FFFBE5" stroke-width="0.5" stroke="#FFFBE5"/></svg>';
 function showMask(msg){
   hideMask();
   var m = document.createElement('div'); m.className = 'mask'; m.id = 'mask';
-  m.innerHTML = '<div class="spin">'+ICON.birdStand.replace(/#572C34/g, '#fff').replace('viewBox="0 0 111 102"', 'viewBox="22 18 65 66"')+'</div><div>'+esc(msg || '載入中')+'</div>';
+  m.innerHTML = '<div class="spin">'+LOAD_BIRD+'</div><div class="dots">'+esc(msg || '載入中')+'<i>.</i><i>.</i><i>.</i></div>';
   document.body.appendChild(m);
 }
 function hideMask(){ var m = $('mask'); if (m) m.parentNode.removeChild(m); }
@@ -345,7 +351,7 @@ var syncN = 0;
 function syncing(on){
   syncN = Math.max(0, syncN + (on ? 1 : -1));
   var el = $('sync');
-  if (!el.innerHTML) el.innerHTML = '資料同步中<i>'+ICON.birdSit.replace(/currentColor/g, 'var(--olive)').replace('viewBox="0 0 105 97"', 'viewBox="26 18 80 80"')+'</i>';
+  if (!el.innerHTML) el.innerHTML = '資料同步中<i>'+SYNC_BIRD+'</i>';
   if (syncN > 0) $('toast').classList.remove('show');
   el.classList.toggle('show', syncN > 0);
 }
